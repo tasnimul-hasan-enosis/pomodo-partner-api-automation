@@ -28,7 +28,7 @@ Tech User generates the keys in Tech User Config > API and stores them in `.env`
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------- |
 | `API_KEY_A`                         | City Hive added, Enabled, Inventory checked, key generated (retailer A)                                                  | most API cases |
 | `API_KEY_B`                         | The same for retailer B                                                                                                  | 40             |
-| `API_KEY_LOCATION_B`                | City Hive added, Enabled, Inventory checked, key generated for a second location of retailer A                          | 63             |
+| `API_KEY_LOCATION_B`                | City Hive added, Enabled, Inventory checked, key generated for a second location of retailer A                           | 63             |
 | `API_KEY_RATE_LIMIT`                | A separate key (retailer A or a spare retailer) used only by the rate-limit burst, which blocks a key for about a minute | 59             |
 | `API_KEY_REVOKED`                   | Generate a key, copy it, then **Revoke** it                                                                              | 33             |
 | `API_KEY_PARTNER_DISABLED`          | Key whose partner toggle is then switched to Disabled                                                                    | 35, 38         |
@@ -37,17 +37,17 @@ Tech User generates the keys in Tech User Config > API and stores them in `.env`
 
 #### PRE-2 Products and stores
 
-| Record                              | Value                                                                                           | Used by   |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------- | --------- |
-| QA product without tax group        | Active product of retailer A with no tax group (`NO_TAX_PRODUCT_ID`)                            | 25        |
-| QA product with flat tax            | Product with a flat-amount tax                                                                  | 26        |
-| QA shared product                   | Active product with at least two price levels (`SHARED_PRODUCT_ID`, `EXPECTED_PRICE_LEVEL_IDS`) | 28, 53-56 |
-| QA location price comparison        | Same shared product and price level with controlled values in locations A and B (`LOCATION_PRICE_LEVEL_ID`, `LOCATION_A_PRICE`, `LOCATION_B_PRICE`) | 63 |
-| QA inactive product                 | Product set inactive (`INACTIVE_PRODUCT_ID`)                                                    | 29        |
-| QA product with quantity 0 or below | Product with on-hand quantity 0 or negative (`NON_POSITIVE_QTY_PRODUCT_ID`)                     | 30        |
-| QA product only in retailer B       | Product that exists only for retailer B (`RETAILER_B_ONLY_PRODUCT_ID`)                          | 40        |
-| QA store with about 5,000 products  | Store with about 5,000 products and a key (`API_KEY_5000`)                                      | 57, 58    |
-| QA stores for load                  | 50 (later 100) stores with keys, comma separated in `API_KEYS`                                  | 60, 61    |
+| Record                              | Value                                                                                                                                               | Used by   |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| QA product without tax group        | Active product of retailer A with no tax group (`NO_TAX_PRODUCT_ID`)                                                                                | 25        |
+| QA product with flat tax            | Product with a flat-amount tax                                                                                                                      | 26        |
+| QA shared product                   | Active product with at least two price levels (`SHARED_PRODUCT_ID`, `EXPECTED_PRICE_LEVEL_IDS`)                                                     | 28, 53-56 |
+| QA location price comparison        | Same shared product and price level with controlled values in locations A and B (`LOCATION_PRICE_LEVEL_ID`, `LOCATION_A_PRICE`, `LOCATION_B_PRICE`) | 63        |
+| QA inactive product                 | Product set inactive (`INACTIVE_PRODUCT_ID`)                                                                                                        | 29        |
+| QA product with quantity 0 or below | Product with on-hand quantity 0 or negative (`NON_POSITIVE_QTY_PRODUCT_ID`)                                                                         | 30        |
+| QA product only in retailer B       | Product that exists only for retailer B (`RETAILER_B_ONLY_PRODUCT_ID`)                                                                              | 40        |
+| QA store with about 5,000 products  | Store with about 5,000 products and a key (`API_KEY_5000`)                                                                                          | 57, 58    |
+| QA stores for load                  | 50 (later 100) stores with keys, comma separated in `API_KEYS`                                                                                      | 60, 61    |
 
 Cases that change these records restore them at the end, as stated in the case.
 
@@ -273,10 +273,10 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Compa
 | Environment  | `https://qa.pomodocloud.com`                                                                        |
 | Precondition | A Tech User has added City Hive, enabled it and generated a key for the QA retailer (PRE-0, PRE-1). |
 
-| #   | Steps                                                                     | Expected result                                                       |
-| --- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| 1   | Log in as the Non-Tech User and open **Company Details → Web Info**.      | The Web Info tab opens.                                               |
-| 2   | Look for controls to add, enable, generate, regenerate, revoke or remove. | No such controls exist.                                               |
+| #   | Steps                                                                     | Expected result                                                            |
+| --- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1   | Log in as the Non-Tech User and open **Company Details → Web Info**.      | The Web Info tab opens.                                                    |
+| 2   | Look for controls to add, enable, generate, regenerate, revoke or remove. | No such controls exist.                                                    |
 | 3   | Read the note in the fieldset.                                            | A note tells the Non-Tech User to contact support to change the API setup. |
 
 ### 15-PAI-INF-04 - Copy button copies the API key to the clipboard
@@ -496,16 +496,16 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Endp
 
 ### 63-PAI-PRC-03 - Price-level prices are returned for the location tied to the key
 
-| Field        | Value                                                                                                                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Role         | API clients using `API_KEY_A` and `API_KEY_LOCATION_B` from `.env`                                                                                                                                                            |
-| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                   |
+| Field        | Value                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Role         | API clients using `API_KEY_A` and `API_KEY_LOCATION_B` from `.env`                                                                                                                                                       |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                             |
 | Precondition | The same QA shared product exists at retailer A locations A and B. City Hive is enabled at both locations and controlled values for `LOCATION_PRICE_LEVEL_ID`, `LOCATION_A_PRICE` and `LOCATION_B_PRICE` are configured. |
 
-| #   | Steps                                                                                                                   | Expected result                                                                                                  |
-| --- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| 1   | Send the inventory request with `API_KEY_A`, then with `API_KEY_LOCATION_B`.                                           | Both responses are HTTP 200 and contain the shared product.                                                     |
-| 2   | Read the configured price level of the shared product in each response.                                                | Each location returns its configured value; the values differ in the controlled QA data.                        |
+| #   | Steps                                                                        | Expected result                                                                          |
+| --- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1   | Send the inventory request with `API_KEY_A`, then with `API_KEY_LOCATION_B`. | Both responses are HTTP 200 and contain the shared product.                              |
+| 2   | Read the configured price level of the shared product in each response.      | Each location returns its configured value; the values differ in the controlled QA data. |
 
 ## Group 04 - Authentication, access and errors
 
@@ -764,7 +764,7 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key 
 | 3   | Switch the toggle on and click **Generate Key**, then **Show**.                                                     | The panel shows Enabled and the full key is readable.                           |
 | 4   | In a second session log in as the Non-Tech User, open **Company Details → Web Info → API Info** and click **Show**. | The Non-Tech User sees a key.                                                   |
 | 5   | Compare both keys.                                                                                                  | The keys are identical.                                                         |
-| 6   | Send `GET /api/v1/partners/inventory` with the Non-Tech User key.                                                      | HTTP 200.                                                                       |
+| 6   | Send `GET /api/v1/partners/inventory` with the Non-Tech User key.                                                   | HTTP 200.                                                                       |
 | 7   | Click **Remove Partner** and confirm (restores the starting state).                                                 | The City Hive panel is removed.                                                 |
 
 ### 52-PAI-LIF-07 - Last used is updated after a successful API call
@@ -886,10 +886,10 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Perf
 
 ### 60-PAI-PRF-04 - 50 stores pulling at the same time stay within the response-time targets
 
-| Field        | Value                                                                           |
-| ------------ | ------------------------------------------------------------------------------- |
-| Role         | API clients using the keys in `API_KEYS`                                        |
-| Environment  | `https://qa.pomodocloud.com`                                                    |
+| Field        | Value                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | API clients using the keys in `API_KEYS`                                                                                                 |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                             |
 | Precondition | 50 QA stores with keys exist (`API_KEYS`, PRE-2). City Hive pulls every 15 minutes; CPU/bandwidth thresholds are pending Q-14 and TD-01. |
 
 | #   | Steps                                                                          | Expected result                                               |

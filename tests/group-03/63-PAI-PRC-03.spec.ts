@@ -5,7 +5,11 @@ import { tc } from '../../src/testcases/tc';
 
 test(tc('63-PAI-PRC-03'), async ({ partnerApi }) => {
   test.skip(
-    !env.apiKeys.locationB || !env.products.sharedId || !env.products.locationPriceLevelId || !env.products.locationAPrice || !env.products.locationBPrice,
+    !env.apiKeys.locationB ||
+      !env.products.sharedId ||
+      !env.products.locationPriceLevelId ||
+      !env.products.locationAPrice ||
+      !env.products.locationBPrice,
     'API_KEY_LOCATION_B, SHARED_PRODUCT_ID, LOCATION_PRICE_LEVEL_ID, LOCATION_A_PRICE and LOCATION_B_PRICE must be set in .env',
   );
 
