@@ -413,6 +413,13 @@
       "priority": "P2",
       "requirement": "Availability baseline",
       "blockedBy": []
+    },
+    "63-PAI-PRC-03": {
+      "legacyId": "TC-API-028",
+      "layer": "API",
+      "priority": "P1",
+      "requirement": "Data mapping table > prices (per location)",
+      "blockedBy": ["TD-01"]
     }
   }
 }
