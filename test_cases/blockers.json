@@ -1,0 +1,56 @@
+{
+  "_readme": "Flip a blocker's status to 'resolved' when it is answered or delivered. The cases it blocks start running automatically (Playwright and k6). Then update Test-Cases.md and the automation as described in test-management/query-answers-guide.md, and run `npm run sync`.",
+  "layerFeature": {
+    "API": ["FEAT-API"],
+    "UI": ["FEAT-UI"],
+    "E2E": ["FEAT-API", "FEAT-UI"],
+    "PERF": ["FEAT-API"]
+  },
+  "blockers": {
+    "FEAT-API": {
+      "type": "feature",
+      "status": "open",
+      "description": "Partner Inventory API (GET /api/v1/partners/inventory) deployed to QA"
+    },
+    "FEAT-UI": {
+      "type": "feature",
+      "status": "open",
+      "description": "Tech User Config > API tab and Company Details > API Info deployed to QA"
+    },
+    "Q-09": {
+      "type": "query",
+      "status": "open",
+      "description": "Caching / TTL / invalidation of inventory data"
+    },
+    "Q-11": {
+      "type": "query",
+      "status": "resolved",
+      "description": "Inventory settings are the Inventory checkbox under Enabled Endpoints (query decision dated 2026-11-26)"
+    },
+    "Q-12": {
+      "type": "query",
+      "status": "open",
+      "description": "HTTP-vs-HTTPS, Retry-After and error.code values. 400/404/405 are out of Phase 1 scope."
+    },
+    "Q-14": {
+      "type": "query",
+      "status": "open",
+      "description": "CPU / bandwidth thresholds for the 50-store load test"
+    },
+    "Q-15": {
+      "type": "query",
+      "status": "open",
+      "description": "Exact conditions and wording of 403 responses"
+    },
+    "Q-16": {
+      "type": "query",
+      "status": "open",
+      "description": "NEW: unit/format of flat-amount taxes (only percentage was answered in Q-03)"
+    },
+    "TD-01": {
+      "type": "test-data",
+      "status": "open",
+      "description": "Test-data strategy decided (UI-created vs API/DB seeding, 5,000-product store)"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import { env } from '../config/env';
+import { BasePage } from './BasePage';
+
+/** The sign-in screen. TODO(MCP): confirm the labels and roles against the real login screen. */
+export class LoginPage extends BasePage {
+  private readonly username: Locator;
+  private readonly password: Locator;
+  private readonly submit: Locator;
+
+  /**
+   * Creates the login page object.
+   * @param page - The Playwright page to use.
+   */
+  constructor(page: Page) {
+    super(page);
+    this.username = page.getByLabel(/user ?name|e-?mail|login/i).first();
+    this.password = page.getByLabel(/password/i).first();
+    this.submit = page.getByRole('button', { name: /log ?in|sign ?in/i });
+  }
+
+  /**
+   * Signs in on the application's own password page.
+   * @param username - E-mail or user name of the QA alias.
+   * @param password - Password of the QA alias (never printed or recorded).
+   */
+  async login(username: string, password: string): Promise<void> {
+    await this.goto(env.paths.login);
+    await this.username.fill(username);
+    await this.password.fill(password);
+    await this.submit.click();
+    await expect(this.password).toBeHidden();
+  }
+}

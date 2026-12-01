@@ -1,0 +1,135 @@
+name: Partner API automation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * *' # nightly: includes k6
+  workflow_dispatch:
+
+env:
+  BASE_URL: ${{ vars.BASE_URL || 'https://qa.pomodocloud.com/' }}
+  API_BASE_URL: ${{ vars.API_BASE_URL }}
+  LOGIN_PATH: ${{ vars.LOGIN_PATH }}
+  TECH_CONFIG_PATH: ${{ vars.TECH_CONFIG_PATH }}
+  COMPANY_DETAILS_PATH: ${{ vars.COMPANY_DETAILS_PATH }}
+  INVENTORY_CACHE_TTL_SECONDS: ${{ vars.INVENTORY_CACHE_TTL_SECONDS }}
+  TECH_SUPPORT_USER: ${{ secrets.TECH_SUPPORT_USER }}
+  MERCHANT_USER: ${{ secrets.MERCHANT_USER }}
+  QA_LOGIN_PASSWORD: ${{ secrets.QA_LOGIN_PASSWORD }}
+  API_KEY_A: ${{ secrets.API_KEY_A }}
+  API_KEY_B: ${{ secrets.API_KEY_B }}
+  API_KEY_REVOKED: ${{ secrets.API_KEY_REVOKED }}
+  API_KEY_PARTNER_DISABLED: ${{ secrets.API_KEY_PARTNER_DISABLED }}
+  API_KEY_ENDPOINT_DISABLED: ${{ secrets.API_KEY_ENDPOINT_DISABLED }}
+  API_KEY_PARTNER_GLOBALLY_DISABLED: ${{ secrets.API_KEY_PARTNER_GLOBALLY_DISABLED }}
+  API_KEY_RATE_LIMIT: ${{ secrets.API_KEY_RATE_LIMIT }}
+  API_KEY_5000: ${{ secrets.API_KEY_5000 }}
+  API_KEYS: ${{ secrets.API_KEYS }}
+  NO_TAX_PRODUCT_ID: ${{ vars.NO_TAX_PRODUCT_ID }}
+  INACTIVE_PRODUCT_ID: ${{ vars.INACTIVE_PRODUCT_ID }}
+  NON_POSITIVE_QTY_PRODUCT_ID: ${{ vars.NON_POSITIVE_QTY_PRODUCT_ID }}
+  SHARED_PRODUCT_ID: ${{ vars.SHARED_PRODUCT_ID }}
+  EXPECTED_PRICE_LEVEL_IDS: ${{ vars.EXPECTED_PRICE_LEVEL_IDS }}
+  RETAILER_B_ONLY_PRODUCT_ID: ${{ vars.RETAILER_B_ONLY_PRODUCT_ID }}
+
+jobs:
+  quality:
+    name: Lint, format, types, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+
+  playwright:
+    name: API + UI + E2E (Playwright, Chromium)
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-playwright
+          path: |
+            artifacts/test-results/playwright-results.json
+            artifacts/test-results/draft-bug-reports
+            artifacts/playwright-report
+          if-no-files-found: ignore
+
+  perf:
+    name: Performance (k6), nightly or manual
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: grafana/setup-k6-action@v1
+      - run: npm ci
+      - run: npm run test:perf
+        continue-on-error: true
+      - run: npm run bugs:k6
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-perf
+          path: |
+            artifacts/test-results/k6
+            artifacts/test-results/draft-bug-reports/k6
+          if-no-files-found: ignore
+
+  report:
+    name: Traceability matrix
+    needs: [playwright, perf]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    permissions: { contents: write, pull-requests: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/results }
+        continue-on-error: true
+      # upload-artifact keeps paths relative to the common parent of the uploaded folders:
+      #   results-playwright/{test-results/...,playwright-report/}   results-perf/{k6/,draft-bug-reports/k6/}
+      - name: Place results where the scripts expect them
+        run: |
+          mkdir -p artifacts/test-results/k6 artifacts/test-results/draft-bug-reports
+          cp /tmp/results/results-playwright/test-results/playwright-results.json artifacts/test-results/ 2>/dev/null || true
+          cp -r /tmp/results/results-perf/k6/. artifacts/test-results/k6/ 2>/dev/null || true
+      - run: npm run sync
+      - name: Publish draft bug reports (UI, API and performance)
+        uses: actions/upload-artifact@v4
+        with:
+          name: draft-bug-reports
+          path: |
+            /tmp/results/results-playwright/test-results/draft-bug-reports
+            /tmp/results/results-perf/draft-bug-reports
+          if-no-files-found: ignore
+      - name: Open a PR with the updated traceability matrix
+        if: github.ref == 'refs/heads/main'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: chore/sync-traceability-matrix
+          commit-message: 'chore: update traceability matrix from automation results'
+          title: 'chore: update traceability matrix'
+          body: 'Automated update of artifacts/traceability-matrix.md. Review before merging.'
+          add-paths: artifacts/traceability-matrix.md

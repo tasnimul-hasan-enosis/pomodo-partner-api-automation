@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Secrets: NEVER commit (use .env.example as the template)
+.env
+.env.*
+!.env.example
+.auth/
+
+# Run output (traces, screenshots and videos can contain data or tokens)
+artifacts/test-results/
+artifacts/playwright-report/
+artifacts/groups/*/fixtures.md
+artifacts/groups/**/evidence/
+# Bug report media stays local; post the files to Jira by hand
+artifacts/bug-reports/**/*.png
+artifacts/bug-reports/**/*.mp4
+artifacts/bug-reports/**/*.webm
+playwright-report/
+test-results/
+blob-report/
+
+# Logs, OS, IDE
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
