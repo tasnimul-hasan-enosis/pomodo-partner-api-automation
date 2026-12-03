@@ -1,0 +1,52 @@
+BUG-003: request/response evidence for GET /api/v1/partners/inventory on QA (run of 2026-12-03, ~10:34 UTC).
+Sanitized: no real API key is used or shown (no QA API key exists yet); the invalid test key is shown redacted.
+Host: qa.pomodocloud.com (the API_BASE_URL host; same host as the admin site).
+
+=== Call 1 (case 31-PAI-AUT-01): no API key ===
+GET https://qa.pomodocloud.com/api/v1/partners/inventory
+
+HTTP 404 Not Found (87 ms)
+cache-control: no-cache
+pragma: no-cache
+content-type: application/json; charset=utf-8
+expires: -1
+server: Microsoft-IIS/10.0
+access-control-allow-headers: accept,origin,authorization,content-type
+x-aspnet-version: 4.0.30319
+x-powered-by: ASP.NET
+date: Thu, 03 Dec 2026 10:34:53 GMT
+content-length: 201
+
+{"Message":"No HTTP resource was found that matches the request URI 'https://qa.pomodocloud.com/api/v1/partners/inventory'.","MessageDetail":"No type was found that matches the controller named 'v1'."}
+
+=== Call 2 (case 32-PAI-AUT-02): invalid API key ===
+GET https://qa.pomodocloud.com/api/v1/partners/inventory
+X-Api-Key: inva…(redacted)
+
+HTTP 404 Not Found (80 ms)
+content-type: application/json; charset=utf-8
+server: Microsoft-IIS/10.0
+date: Thu, 03 Dec 2026 10:34:53 GMT
+content-length: 201
+
+{"Message":"No HTTP resource was found that matches the request URI 'https://qa.pomodocloud.com/api/v1/partners/inventory'.","MessageDetail":"No type was found that matches the controller named 'v1'."}
+
+=== Call 3 (case 41-PAI-ERR-01): no API key, error shape check ===
+GET https://qa.pomodocloud.com/api/v1/partners/inventory
+
+HTTP 404 Not Found (85 ms)
+content-type: application/json; charset=utf-8
+date: Thu, 03 Dec 2026 10:34:56 GMT
+
+(same body as Call 1)
+
+=== Published API description on the same host (public, no login) ===
+GET https://qa.pomodocloud.com/swagger/docs/v1  -> HTTP 200 application/json
+info.title "Pomodo", info.version "v1", 138 paths. No path starts with /api/v1/partners; no partner inventory
+operation is listed. (Paths containing "inventory" are only /api/mobile/inventory/* and
+/api/AutoProcess/GetAutoCloudInventoryValueBatchRetailers.)
+
+=== Reproductions ===
+Same 404 and body in two full runs on 2026-12-03 (~10:29 UTC and ~10:34 UTC), with and without a key.
+Note: the 10:29 run requested the path twice because API_BASE_URL contained the endpoint path; that was a test
+configuration problem, fixed in src/config/env.ts before the 10:34 run. Only the 10:34 calls above are evidence.

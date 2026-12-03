@@ -3,20 +3,26 @@ import { env } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
-// Blocked by TD-01 (how test data is created).
-test(tc('56-PAI-FRS-04'), async ({ partnerApi, testData }) => {
-  const committed = 5;
+// Needs COMMITTED_PRODUCT_ID in .env (PRE-2: product of retailer A with an open commitment). Commitments come from orders
+// and cannot be typed in Inventory > Products, so the existing commitment is read. The productUi fixture restores Qty On Hand.
+test(tc('56-PAI-FRS-04'), async ({ partnerApi, productUi }) => {
+  test.skip(!env.products.committedId, 'COMMITTED_PRODUCT_ID is not set in .env');
 
-  // Step 1: In the application set the quantity on hand to 20 and create a commitment of 5.
-  await testData.setProductQuantity(env.products.sharedId, 20);
-  await testData.setCommittedQuantity(env.products.sharedId, committed);
+  // Step 1: In Inventory > Products set Qty On Hand of the QA committed product to 20 and note Qty Committed; both are saved.
+  await productUi.open(env.products.committedId);
+  await productUi.setQuantityOnHand(20);
+  await productUi.open(env.products.committedId);
+  expect(await productUi.quantityOnHand()).toBe(20);
+  const committed = await productUi.quantityCommitted();
+  expect(committed, 'Qty Committed of the QA committed product').toBeGreaterThan(0);
 
-  // Step 2: Call the endpoint with API_KEY_A; HTTP 200.
+  // Step 2: Send the GET request with API_KEY_A; HTTP 200.
   const res = await partnerApi.getInventory<InventoryResponse>({ apiKey: env.apiKeys.a });
   expect(res.status).toBe(200);
 
-  // Step 3: quantity_available equals quantity_on_hand minus the commitment.
-  const product = res.body.products.find((p) => p.id === env.products.sharedId);
-  expect(product, 'shared product in the response').toBeDefined();
-  expect(product?.quantity_available).toBe((product?.quantity_on_hand ?? 0) - committed);
+  // Step 3: Read quantity_on_hand and quantity_available; quantity_available equals quantity_on_hand minus Qty Committed.
+  const product = res.body.products.find((p) => p.id === env.products.committedId);
+  expect(product, 'committed product in the response').toBeDefined();
+  expect(product?.quantity_on_hand).toBe(20);
+  expect(product?.quantity_available).toBe(20 - committed);
 });

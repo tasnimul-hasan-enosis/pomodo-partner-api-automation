@@ -10,5 +10,5 @@ test(tc('41-PAI-ERR-01'), async ({ partnerApi }) => {
 
   // Step 2: Read the JSON body; it has error.code and error.message, both non-empty strings.
   expect(schemaErrors(res.body, errorSchema)).toEqual([]);
-  // TODO(Q-12): assert the exact error.code values once they are confirmed.
+  // Exact error.code values are not specified (Q-12).
 });

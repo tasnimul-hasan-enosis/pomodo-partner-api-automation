@@ -1,171 +1,102 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { ConfirmDialog } from './ConfirmDialog';
+import { iconLabel } from './iconLabel';
+import { PartnerPanelBase, type EndpointName } from './PartnerPanelBase';
+import { Toast } from './Toast';
 
 /**
- * One partner panel (for example "City Hive") on Tech User Config > API.
- * TODO(MCP): every locator below is provisional; refine it once the UI is deployed.
- * All selectors live here, so a UI change is a one-file fix.
+ * One editable partner panel (for example "City Hive") on Tech User Config Options > API.
+ * Container `.api-partner-panel`; buttons, confirmations and messages observed live on QA on 2026-12-03 (Generate Key,
+ * Show/Hide, Regenerate and Revoke re-checked live after the BUG-004 fix).
  */
-export class PartnerPanel {
-  /** The panel element. */
-  readonly root: Locator;
-  private readonly confirmDialog: ConfirmDialog;
+export class PartnerPanel extends PartnerPanelBase {
+  /** The Generate Key button (shown while the partner has no key). */
+  readonly generateButton: Locator;
+  /** The Regenerate button. */
+  readonly regenerateButton: Locator;
+  /** The Revoke button. */
+  readonly revokeButton: Locator;
+  /** The Remove Partner button. */
+  readonly removeButton: Locator;
+  /** The confirmation dialog of Regenerate, Revoke and Remove Partner. */
+  readonly confirmDialog: ConfirmDialog;
+  /** The success and error messages. */
+  readonly toast: Toast;
 
   /**
    * Creates the component.
    * @param page - The Playwright page that shows the panel.
    * @param partnerName - Name shown in the panel header, for example "City Hive".
    */
-  constructor(
-    page: Page,
-    readonly partnerName: string,
-  ) {
-    this.root = page
-      .locator('[data-testid="partner-panel"], .partner-panel, section, fieldset')
-      .filter({ has: page.getByText(partnerName, { exact: true }) })
-      .last();
+  constructor(page: Page, partnerName: string) {
+    super(page, page.locator('#api-tab .api-partner-panel'), partnerName);
+    this.generateButton = this.root.getByRole('button', { name: iconLabel('Generate Key') });
+    this.regenerateButton = this.root.getByRole('button', { name: iconLabel('Regenerate') });
+    this.revokeButton = this.root.getByRole('button', { name: iconLabel('Revoke') });
+    this.removeButton = this.root.getByRole('button', { name: iconLabel('Remove Partner') });
     this.confirmDialog = new ConfirmDialog(page);
-  }
-
-  /** The Enabled/Disabled toggle (a switch or a checkbox). */
-  get enabledToggle(): Locator {
-    return this.root
-      .getByRole('switch')
-      .or(this.root.getByRole('checkbox', { name: /enabled/i }))
-      .first();
-  }
-
-  /** The API key field (masked or readable). */
-  get keyField(): Locator {
-    return this.root.getByLabel(/api key/i).first();
-  }
-
-  /** The text that shows when the key was created. */
-  get createdDate(): Locator {
-    return this.root.getByText(/created/i).first();
-  }
-
-  /** The text that shows when the key was last used. */
-  get lastUsed(): Locator {
-    return this.root.getByText(/last used/i).first();
-  }
-
-  /** The Generate Key button. */
-  get generateButton(): Locator {
-    return this.root.getByRole('button', { name: /generate key/i });
-  }
-
-  /** The Show button that reveals the key. */
-  get showButton(): Locator {
-    return this.root.getByRole('button', { name: /^show$/i });
-  }
-
-  /** The Regenerate button. */
-  get regenerateButton(): Locator {
-    return this.root.getByRole('button', { name: /regenerate/i });
-  }
-
-  /** The Revoke button. */
-  get revokeButton(): Locator {
-    return this.root.getByRole('button', { name: /revoke/i });
-  }
-
-  /** The Remove Partner button. */
-  get removeButton(): Locator {
-    return this.root.getByRole('button', { name: /remove partner/i });
+    this.toast = new Toast(page);
   }
 
   /**
-   * Finds one checkbox under Enabled Endpoints.
-   * @param name - Endpoint name such as "Inventory", "Customers" or "Transactions".
-   * @returns The checkbox locator.
-   */
-  endpoint(name: string): Locator {
-    return this.root.getByRole('checkbox', { name: new RegExp(name, 'i') });
-  }
-
-  /**
-   * Finds the "coming soon" label of an endpoint.
-   * @param name - Endpoint name such as "Customers".
-   * @returns The label locator.
-   */
-  comingSoon(name: string): Locator {
-    return this.root.getByText(new RegExp(`${name}.*(coming soon)|(coming soon).*${name}`, 'i'));
-  }
-
-  /**
-   * Reads the toggle state.
-   * @returns True when the partner is Enabled.
-   */
-  async isEnabled(): Promise<boolean> {
-    return this.enabledToggle.isChecked();
-  }
-
-  /**
-   * Checks whether the key is hidden.
-   * @returns True when the key field is a password field or shows only dots or stars.
-   */
-  async isKeyMasked(): Promise<boolean> {
-    const type = await this.keyField.getAttribute('type');
-    if (type === 'password') return true;
-    const value = (await this.keyField.inputValue().catch(() => this.keyField.innerText())).trim();
-    return /^[•*●·]+$/.test(value) || /[•*●]{4,}/.test(value);
-  }
-
-  /**
-   * Switches the toggle to the wanted state and waits for the result.
+   * Switches the API Status button to the wanted state; the change is saved at once.
    * @param on - True for Enabled, false for Disabled.
    */
   async setEnabled(on: boolean): Promise<void> {
-    if ((await this.isEnabled()) !== on) await this.enabledToggle.click();
-    await expect(this.enabledToggle).toBeChecked({ checked: on });
+    if ((await this.isEnabled()) === on) return;
+    await this.statusToggle.click();
+    await this.toast.expectSuccess('Successfully saved.');
+    await expect(this.statusToggle).toHaveText(on ? 'Enabled' : 'Disabled');
   }
 
-  /** Clicks Generate Key and waits until a key is shown. */
+  /**
+   * Selects or clears an endpoint toggle; the change is saved at once.
+   * @param name - The endpoint, normally Inventory.
+   * @param on - True to select, false to clear.
+   */
+  async setEndpoint(name: EndpointName, on: boolean): Promise<void> {
+    if ((await this.isEndpointSelected(name)) === on) return;
+    await this.endpoint(name).click();
+    await this.toast.expectSuccess('Successfully saved.');
+  }
+
+  /** Clicks Generate Key and waits until the key and the Show button are shown. */
   async generateKey(): Promise<void> {
     await this.generateButton.click();
-    await expect(this.keyField).toBeVisible();
+    await this.toast.expectSuccess('API key generated.');
+    await expect(this.showButton).toBeVisible();
   }
 
   /**
-   * Clicks Show when it is offered and reads the key.
-   * @returns The readable key.
-   * @throws Error when the key is still masked.
-   */
-  async revealKey(): Promise<string> {
-    if (await this.showButton.isVisible()) await this.showButton.click();
-    const value = (await this.keyField.inputValue().catch(() => this.keyField.innerText())).trim();
-    expect(value, 'revealed API key').not.toMatch(/^[•*●·]+$/);
-    return value;
-  }
-
-  /**
-   * Clicks Regenerate and answers the confirmation dialog.
-   * @param confirm - True to confirm (default), false to cancel.
+   * Clicks Regenerate and answers the confirmation.
+   * @param confirm - True to click YES (default), false to click NO.
    */
   async regenerate(confirm = true): Promise<void> {
     await this.regenerateButton.click();
-    if (confirm) await this.confirmDialog.confirm();
-    else await this.confirmDialog.cancel();
+    await this.confirmDialog.answer(confirm);
+    if (confirm) await this.toast.expectSuccess('API key regenerated.');
   }
 
   /**
-   * Clicks Revoke and answers the confirmation dialog.
-   * @param confirm - True to confirm (default), false to cancel.
+   * Clicks Revoke and answers the confirmation.
+   * @param confirm - True to click YES (default), false to click NO.
    */
   async revoke(confirm = true): Promise<void> {
     await this.revokeButton.click();
-    if (confirm) await this.confirmDialog.confirm();
-    else await this.confirmDialog.cancel();
+    await this.confirmDialog.answer(confirm);
+    if (confirm) await this.toast.expectSuccess('API key revoked.');
   }
 
   /**
-   * Clicks Remove Partner and answers the confirmation dialog.
-   * @param confirm - True to confirm (default), false to cancel.
+   * Clicks Remove Partner and answers the confirmation.
+   * @param confirm - True to click YES (default), false to click NO.
    */
   async remove(confirm = true): Promise<void> {
     await this.removeButton.click();
-    if (confirm) await this.confirmDialog.confirm();
-    else await this.confirmDialog.cancel();
+    await this.confirmDialog.answer(confirm);
+    if (confirm) {
+      await this.toast.expectSuccess('Partner removed.');
+      await expect(this.root).toBeHidden();
+    }
   }
 }

@@ -163,8 +163,12 @@ const lines = [
   ),
   '',
 ];
+// A hand-maintained section (the master execution matrix with defect IDs and notes) follows MANUAL_MARKER; keep it.
+const MANUAL_MARKER = '<!-- manual-section: kept by npm run sync -->';
+const previousText = fs.existsSync(MATRIX) ? fs.readFileSync(MATRIX, 'utf8') : '';
+const manual = previousText.includes(MANUAL_MARKER) ? previousText.slice(previousText.indexOf(MANUAL_MARKER)) : '';
 fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
-fs.writeFileSync(MATRIX, lines.join('\n'));
+fs.writeFileSync(MATRIX, lines.join('\n') + (manual ? `\n${manual}` : ''));
 
 // ---- 4. console summary ----------------------------------------------------------------------------------
 console.log(

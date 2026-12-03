@@ -13,8 +13,7 @@ test(tc('51-PAI-LIF-06'), async ({ freshPartner, nonTechUi, partnerApi }) => {
 
   // Step 4: As the Non-Tech User open Company Details > Web Info > API Info and click Show.
   const apiInfo = await nonTechUi.openWebInfo();
-  await apiInfo.showButton(env.partnerName).click();
-  const nonTechKey = await apiInfo.keyField(env.partnerName).inputValue();
+  const nonTechKey = await apiInfo.partner(env.partnerName).revealKey();
 
   // Step 5: Compare both keys; they are identical.
   expect(nonTechKey).toBe(techKey);

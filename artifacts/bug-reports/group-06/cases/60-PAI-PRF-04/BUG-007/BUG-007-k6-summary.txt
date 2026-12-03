@@ -1,0 +1,22 @@
+Tool    : k6 (per-vu-iterations, 1 request per virtual store, all stores start at once; SPREAD_SECONDS=0)
+Request : GET https://qa.pomodocloud.com/api/v1/partners/inventory with Accept-Encoding: gzip
+Headers : X-Api-Key: one of five active City Hive-type partner keys of QA retailer A (5,834 products each), reused round-robin; values withheld
+Thresholds (Q-14): http_req_duration p(95)<2000 ms and p(99)<5000 ms, http_req_failed rate<0.01, checks rate>0.99
+
+60-PAI-PRF-04 (50 stores)  finished 2026-12-03T14:43:40.088Z  passed=false
+  duration ms: {"max":5083,"p(90)":4825,"p(95)":4960,"avg":3018,"min":891,"med":3046}
+  failed rate: 0   checks: {"rate":1,"passes":50,"fails":0}
+  crossed: p(95)<2000, p(99)<5000
+61-PAI-PRF-05 (10 stores)  finished 2026-12-03T14:44:53.335Z  passed=true
+  duration ms: {"avg":1113,"min":978,"med":1118,"max":1262,"p(90)":1243,"p(95)":1253}
+  failed rate: 0   checks: {"passes":10,"fails":0,"rate":1}
+61-PAI-PRF-05 (50 stores)  finished 2026-12-03T14:46:07.410Z  passed=false
+  duration ms: {"p(90)":5788,"p(95)":5899,"avg":3626,"min":1057,"med":3506,"max":5996}
+  failed rate: 0   checks: {"rate":1,"passes":50,"fails":0}
+  crossed: p(95)<2000, p(99)<5000
+61-PAI-PRF-05 (100 stores)  finished 2026-12-03T14:43:51.659Z  passed=false
+  duration ms: {"avg":5809,"min":805,"med":5746,"max":10654,"p(90)":9908,"p(95)":10511}
+  failed rate: 0   checks: {"rate":1,"passes":100,"fails":0}
+  crossed: p(95)<2000, p(99)<5000
+57-PAI-PRF-01 (1 store, 5 pulls)  finished 2026-12-03T14:43:02.258Z  passed=true
+  duration ms: {"p(90)":273,"p(95)":275,"avg":259,"min":245,"med":257,"max":277}

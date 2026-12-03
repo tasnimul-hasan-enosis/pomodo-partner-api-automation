@@ -22,6 +22,20 @@ function trimSlash(url: string): string {
   return url.replace(/\/+$/, '');
 }
 
+/** Final endpoint path confirmed in Q-01. */
+const INVENTORY_PATH = '/api/v1/partners/inventory';
+
+/**
+ * Turns API_BASE_URL into a host-only base. API_BASE_URL is a host (".env.example"), but it is easy to paste the
+ * full endpoint URL; the client appends the endpoint path itself, which would request the path twice (404).
+ * @param url - API_BASE_URL as configured.
+ * @returns The URL without trailing slashes and without a trailing inventory endpoint path.
+ */
+export function apiHostOf(url: string): string {
+  const trimmed = trimSlash(url);
+  return trimmed.toLowerCase().endsWith(INVENTORY_PATH) ? trimmed.slice(0, -INVENTORY_PATH.length) : trimmed;
+}
+
 const baseUrl = get('BASE_URL', 'https://qa.pomodocloud.com/');
 
 /**
@@ -32,12 +46,12 @@ const baseUrl = get('BASE_URL', 'https://qa.pomodocloud.com/');
  */
 export const env = {
   baseUrl,
-  /** API host; defaults to the QA site (the requirements only say "<api-host>"). */
-  apiBaseUrl: trimSlash(get('API_BASE_URL') || baseUrl),
+  /** API host; defaults to the QA site (the requirements only say "<api-host>"). A full endpoint URL is reduced to its host. */
+  apiBaseUrl: apiHostOf(get('API_BASE_URL') || baseUrl),
   /** Final endpoint path confirmed in Q-01. */
-  inventoryPath: '/api/v1/partners/inventory',
+  inventoryPath: INVENTORY_PATH,
   partnerName: get('PARTNER_NAME', 'City Hive'),
-  /** Seconds the API may serve cached inventory (Q-09). 0 until the answer is known. */
+  /** Seconds the API may serve cached inventory (Q-09). 0: the API does not cache responses. */
   cacheTtlSeconds: Number(get('INVENTORY_CACHE_TTL_SECONDS', '0')),
   paths: {
     login: get('LOGIN_PATH', '/'),
@@ -49,6 +63,8 @@ export const env = {
     tech: { username: get('TECH_SUPPORT_USER'), password: get('QA_LOGIN_PASSWORD') },
     /** Alias NON_TECH (assumed name, see qa-users.md). */
     nonTech: { username: get('NON_TECH_USER'), password: get('QA_LOGIN_PASSWORD') },
+    /** Alias TECH_SUPPORT_B: Tech User of QA retailer B (provisions API_KEY_B; scripts/provision-test-keys.ts). */
+    techB: { username: get('TECH_SUPPORT_B_USER'), password: get('QA_LOGIN_PASSWORD') },
   },
   apiKeys: {
     a: get('API_KEY_A'),
@@ -63,6 +79,10 @@ export const env = {
   products: {
     sharedId: get('SHARED_PRODUCT_ID'),
     noTaxId: get('NO_TAX_PRODUCT_ID'),
+    /** Product of retailer A whose tax group holds only a flat-amount tax (case 26). */
+    flatTaxId: get('FLAT_TAX_PRODUCT_ID'),
+    /** Product of retailer A with an open commitment (Qty Committed above 0; case 56). */
+    committedId: get('COMMITTED_PRODUCT_ID'),
     inactiveId: get('INACTIVE_PRODUCT_ID'),
     nonPositiveQtyId: get('NON_POSITIVE_QTY_PRODUCT_ID'),
     retailerBOnlyId: get('RETAILER_B_ONLY_PRODUCT_ID'),

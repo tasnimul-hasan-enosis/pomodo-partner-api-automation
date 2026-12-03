@@ -45,7 +45,8 @@ function k6(): number {
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) {
     const data = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     for (const r of data.results ?? []) {
-      if (r.passed) continue;
+      // notRun: setup() stopped the script (missing test data), so there is no application result to report.
+      if (r.passed || r.notRun) continue;
       const tcId = r.tc as string;
       writeBugReport(path.join(DRAFT_BUGS_DIR, 'k6'), `${tcId}-${slug(base(tcId, 'PERF').title)}`, {
         ...base(tcId, 'PERF'),

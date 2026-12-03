@@ -4,12 +4,13 @@
 import http from 'k6/http';
 import { check } from 'k6';
 import { Trend } from 'k6/metrics';
-import { INVENTORY_URL, params } from '../lib/config.js';
+import { INVENTORY_URL, QA_OPTIONS, params } from '../lib/config.js';
 import { summaryFor } from '../lib/summary.js';
 
 const TC = '58-PAI-PRF-02';
 const wireBytes = new Trend('inventory_wire_bytes');
 export const options = {
+  ...QA_OPTIONS,
   vus: 1,
   iterations: 3,
   thresholds: {
@@ -20,9 +21,18 @@ export const options = {
   },
 };
 
+/**
+ * Stops the run when the 5,000-product store key is missing, so another store is never measured by mistake.
+ * @returns {void}
+ * @throws {Error} When API_KEY_5000 is empty.
+ */
+export function setup() {
+  if (!__ENV.API_KEY_5000) throw new Error('API_KEY_5000 is empty: set the key of the 5,000-product store (TD-01).');
+}
+
 /** One pull; records the response size and checks gzip. */
 export default function () {
-  const res = http.get(INVENTORY_URL, params(__ENV.API_KEY_5000 || __ENV.API_KEY, TC));
+  const res = http.get(INVENTORY_URL, params(__ENV.API_KEY_5000, TC));
   check(
     res,
     {

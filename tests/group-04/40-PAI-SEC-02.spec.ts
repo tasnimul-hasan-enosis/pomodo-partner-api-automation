@@ -3,7 +3,7 @@ import { env } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
-// Needs RETAILER_B_ONLY_PRODUCT_ID in .env (PRE-2). Assumption A-01: one key per retailer.
+// Needs RETAILER_B_ONLY_PRODUCT_ID in .env (PRE-2). Assumption A-01: one key per partner per location.
 test(tc('40-PAI-SEC-02'), async ({ partnerApi }) => {
   test.skip(!env.products.retailerBOnlyId, 'RETAILER_B_ONLY_PRODUCT_ID is not set in .env');
 

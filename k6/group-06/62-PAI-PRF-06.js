@@ -2,11 +2,12 @@
 // Smoke: 1 virtual user performs 5 pulls with a valid key.
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { INVENTORY_URL, TARGET_MS, params } from '../lib/config.js';
+import { INVENTORY_URL, QA_OPTIONS, TARGET_MS, params } from '../lib/config.js';
 import { summaryFor } from '../lib/summary.js';
 
 const TC = '62-PAI-PRF-06';
 export const options = {
+  ...QA_OPTIONS,
   vus: 1,
   iterations: 5,
   thresholds: {

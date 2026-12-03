@@ -21,7 +21,7 @@ for (const role of ['tech', 'nonTech'] as const) {
     setup.skip(!username || !password, `No ${userVariable} / QA_LOGIN_PASSWORD in .env`);
 
     setup(`authenticate ${role} user`, async ({ page }) => {
-      await new LoginPage(page).login(username, password);
+      await new LoginPage(page).loginAs(username, password);
       fs.mkdirSync(path.dirname(env.authState[role]), { recursive: true });
       await page.context().storageState({ path: env.authState[role] });
     });

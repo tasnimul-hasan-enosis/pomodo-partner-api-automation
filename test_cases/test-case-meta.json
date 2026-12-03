@@ -82,7 +82,7 @@
       "legacyId": "TC-UI-012",
       "layer": "UI",
       "priority": "P2",
-      "requirement": "Company Details > API Info placement",
+      "requirement": "Company Details > API Info placement; TD-02",
       "blockedBy": []
     },
     "13-PAI-INF-02": {
@@ -90,21 +90,21 @@
       "layer": "UI",
       "priority": "P1",
       "requirement": "Company Details > API Info content",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
     },
     "14-PAI-INF-03": {
       "legacyId": "TC-UI-014",
       "layer": "UI",
       "priority": "P1",
       "requirement": "Company Details > API Info (read-only, contact support)",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
     },
     "15-PAI-INF-04": {
       "legacyId": "TC-UI-015",
       "layer": "UI",
       "priority": "P2",
       "requirement": "Company Details > API Info > Copy",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
     },
     "16-PAI-RSP-01": {
       "legacyId": "TC-API-001",
@@ -174,14 +174,14 @@
       "layer": "API",
       "priority": "P1",
       "requirement": "Q-03",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
     },
     "26-PAI-TAX-03": {
       "legacyId": "TC-API-007",
       "layer": "API",
       "priority": "P2",
-      "requirement": "Data mapping table > taxes; Q-03 (partially answered)",
-      "blockedBy": ["Q-16", "TD-01"]
+      "requirement": "Data mapping table > taxes; Q-03 (flat-tax unit not specified)",
+      "blockedBy": []
     },
     "27-PAI-PRC-01": {
       "legacyId": "TC-API-008",
@@ -195,21 +195,21 @@
       "layer": "API",
       "priority": "P1",
       "requirement": "Data mapping table > prices",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
     },
     "29-PAI-INV-01": {
       "legacyId": "TC-API-011",
       "layer": "API",
       "priority": "P1",
       "requirement": "Acceptance criteria (all products always returned); Q-05; Q-06",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
     },
     "30-PAI-INV-02": {
       "legacyId": "TC-API-012",
       "layer": "API",
       "priority": "P2",
       "requirement": "Acceptance criteria (no filtering of stock)",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
     },
     "31-PAI-AUT-01": {
       "legacyId": "TC-API-017",
@@ -222,15 +222,15 @@
       "legacyId": "TC-API-018",
       "layer": "API",
       "priority": "P1",
-      "requirement": "Authentication",
+      "requirement": "Authentication; Errors and edge cases (invalid key returns 401); Q-15",
       "blockedBy": []
     },
     "33-PAI-AUT-03": {
       "legacyId": "TC-API-019",
       "layer": "API",
       "priority": "P1",
-      "requirement": "Key lifecycle (revoke)",
-      "blockedBy": ["TD-01"]
+      "requirement": "Key lifecycle (revoke); Errors and edge cases (revoked key returns 401); Q-15",
+      "blockedBy": []
     },
     "34-PAI-AUT-04": {
       "legacyId": "TC-API-021",
@@ -244,28 +244,28 @@
       "layer": "API",
       "priority": "P1",
       "requirement": "Errors table (403); Q-15",
-      "blockedBy": ["Q-15", "TD-01"]
+      "blockedBy": []
     },
     "36-PAI-ACC-02": {
       "legacyId": "TC-API-023",
       "layer": "API",
       "priority": "P1",
       "requirement": "Errors table (403); Q-15",
-      "blockedBy": ["Q-15", "TD-01"]
+      "blockedBy": []
     },
     "37-PAI-ACC-03": {
       "legacyId": "TC-API-024",
       "layer": "API",
       "priority": "P2",
       "requirement": "Errors table (403); Q-15",
-      "blockedBy": ["Q-15", "TD-01"]
+      "blockedBy": []
     },
     "38-PAI-ACC-04": {
       "legacyId": "TC-API-025",
       "layer": "API",
       "priority": "P3",
       "requirement": "Q-15",
-      "blockedBy": ["Q-15", "TD-01"]
+      "blockedBy": []
     },
     "39-PAI-SEC-01": {
       "legacyId": "TC-API-016",
@@ -278,14 +278,14 @@
       "legacyId": "TC-API-026",
       "layer": "API",
       "priority": "P1",
-      "requirement": "Security / key isolation; Q-07 (assumption A-01)",
-      "blockedBy": ["TD-01"]
+      "requirement": "Security / key isolation (assumption A-01: one key per partner per location)",
+      "blockedBy": []
     },
     "41-PAI-ERR-01": {
       "legacyId": "TC-API-020",
       "layer": "API",
       "priority": "P2",
-      "requirement": "Error format",
+      "requirement": "Error format; Q-12",
       "blockedBy": []
     },
     "42-PAI-ERR-02": {
@@ -293,7 +293,7 @@
       "layer": "API",
       "priority": "P2",
       "requirement": "Security (HTTPS only); Q-12",
-      "blockedBy": ["Q-12"]
+      "blockedBy": []
     },
     "46-PAI-LIF-01": {
       "legacyId": "TC-E2E-001",
@@ -320,7 +320,7 @@
       "legacyId": "TC-E2E-004",
       "layer": "E2E",
       "priority": "P1",
-      "requirement": "Enabled toggle; Errors table (403)",
+      "requirement": "Enabled toggle; Errors table (403); Q-15",
       "blockedBy": []
     },
     "50-PAI-LIF-05": {
@@ -335,7 +335,7 @@
       "layer": "E2E",
       "priority": "P2",
       "requirement": "Company Details > API Info",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
     },
     "52-PAI-LIF-07": {
       "legacyId": "TC-E2E-007",
@@ -349,42 +349,42 @@
       "layer": "E2E",
       "priority": "P1",
       "requirement": "Inventory freshness; Q-09",
-      "blockedBy": ["Q-09", "TD-01"]
+      "blockedBy": []
     },
     "54-PAI-FRS-02": {
       "legacyId": "TC-E2E-009",
       "layer": "E2E",
       "priority": "P1",
       "requirement": "Prices per store (Q-08); Q-09",
-      "blockedBy": ["Q-09", "TD-01"]
+      "blockedBy": []
     },
     "55-PAI-FRS-03": {
       "legacyId": "TC-E2E-010",
       "layer": "E2E",
       "priority": "P2",
       "requirement": "Acceptance criteria (sale dates); Q-09",
-      "blockedBy": ["Q-09", "TD-01"]
+      "blockedBy": []
     },
     "56-PAI-FRS-04": {
       "legacyId": "TC-E2E-011",
       "layer": "E2E",
       "priority": "P1",
       "requirement": "Q-04",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
     },
     "57-PAI-PRF-01": {
       "legacyId": "TC-PERF-001",
       "layer": "PERF",
       "priority": "P1",
       "requirement": "Performance requirements",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
     },
     "58-PAI-PRF-02": {
       "legacyId": "TC-PERF-002",
       "layer": "PERF",
       "priority": "P2",
       "requirement": "Performance requirements (payload size; gzip)",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
     },
     "59-PAI-PRF-03": {
       "legacyId": "TC-PERF-003",
@@ -397,15 +397,15 @@
       "legacyId": "TC-PERF-004",
       "layer": "PERF",
       "priority": "P1",
-      "requirement": "Load requirements (50 stores / 15-minute polling); Q-14",
-      "blockedBy": ["Q-14", "TD-01"]
+      "requirement": "Load requirements (50 stores / 15-minute polling); Q-14 (industry-standard k6 thresholds)",
+      "blockedBy": []
     },
     "61-PAI-PRF-05": {
       "legacyId": "TC-PERF-005",
       "layer": "PERF",
       "priority": "P2",
-      "requirement": "Load requirements (growth); Q-14",
-      "blockedBy": ["Q-14", "TD-01"]
+      "requirement": "Load requirements (growth); Q-14 (industry-standard k6 thresholds)",
+      "blockedBy": []
     },
     "62-PAI-PRF-06": {
       "legacyId": "TC-PERF-006",
@@ -419,7 +419,31 @@
       "layer": "API",
       "priority": "P1",
       "requirement": "Data mapping table > prices (per location)",
-      "blockedBy": ["TD-01"]
+      "blockedBy": []
+    },
+    "64-PAI-TAB-08": {
+      "layer": "UI",
+      "priority": "P2",
+      "requirement": "Tech User Config > Add Partner popup (name required, Cancel/Close)",
+      "blockedBy": []
+    },
+    "65-PAI-TAB-09": {
+      "layer": "UI",
+      "priority": "P3",
+      "requirement": "Tech User Config > API tab empty state",
+      "blockedBy": []
+    },
+    "66-PAI-ACS-01": {
+      "layer": "UI",
+      "priority": "P1",
+      "requirement": "Tech User Config > API tab (tech users only)",
+      "blockedBy": []
+    },
+    "67-PAI-TAB-10": {
+      "layer": "UI",
+      "priority": "P3",
+      "requirement": "Tech User Config > API tab > Partner API documentation link",
+      "blockedBy": []
     }
   }
 }

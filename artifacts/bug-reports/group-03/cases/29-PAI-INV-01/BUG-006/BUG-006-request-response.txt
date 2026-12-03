@@ -1,0 +1,13 @@
+Request : GET https://qa.pomodocloud.com/api/v1/partners/inventory
+Headers : X-Api-Key: <API_KEY_A of QA retailer A, location Antiochian Village; value withheld>
+Sent at : 2026-12-03T14:54:27.437Z
+Status  : 200
+count   : 5834
+Products with active=false in the response: 1 (303833)
+Products with active=true in the response : 5833
+Web portal, same location (Inventory > Products, Active? = Inactive, Search): "Showing 1 - 10 of 333"
+Web portal, same location (Active? = Active, Search): "Showing 1 - 10 of 5500"
+
+Excerpt of the response body for two products shown as Inactive in the web portal (Active toggle off on the product page):
+{"id":"1382521","item_code":"979899-36","description":"1 Case (36) Divine Liturgy 2024 Spiral","active":true,"quantity_on_hand":0,"updated_at":"2025-01-29T19:20:33Z"}
+{"id":"205612","item_code":"008918","description":"2019 Icon Calendar","active":true,"quantity_on_hand":0,"updated_at":"2025-02-12T19:14:27Z"}

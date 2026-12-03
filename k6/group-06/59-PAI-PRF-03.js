@@ -5,7 +5,7 @@
 import http from 'k6/http';
 import { check } from 'k6';
 import { Counter } from 'k6/metrics';
-import { INVENTORY_URL, params } from '../lib/config.js';
+import { INVENTORY_URL, QA_OPTIONS, params } from '../lib/config.js';
 import { summaryFor } from '../lib/summary.js';
 
 const TC = '59-PAI-PRF-03';
@@ -13,6 +13,7 @@ const ok = new Counter('ok_responses');
 const limited = new Counter('rate_limited_responses');
 
 export const options = {
+  ...QA_OPTIONS,
   scenarios: {
     burst: { executor: 'constant-arrival-rate', rate: 70, timeUnit: '30s', duration: '30s', preAllocatedVUs: 20, maxVUs: 40 },
   },
@@ -33,7 +34,7 @@ export default function () {
   if (res.status === 200) ok.add(1, { tc: TC });
   if (res.status === 429) {
     limited.add(1, { tc: TC });
-    // Only the error shape is checked; the exact code and Retry-After wording are pending Q-12.
+    // Only the error shape is checked; the exact code and Retry-After wording are not specified (Q-12).
     check(res, { '429 has an error body': (r) => !!r.json('error') });
   }
 }

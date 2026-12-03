@@ -2,10 +2,10 @@
 // 50 stores (one API key each) pull inventory at the same time.
 //   STORES=50          number of virtual stores (keys are reused when API_KEYS has fewer)
 //   SPREAD_SECONDS=0   0 = everybody at once (worst case); above 0 = random start inside that window.
-// Thresholds below are the 5 second target; the CPU and bandwidth limits are pending Q-14 (Azure Monitor).
+// Thresholds: Q-14 (industry-standard values, k6/lib/config.js loadThresholds). CPU and bandwidth are read in Azure Monitor for the cost estimate.
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { INVENTORY_URL, TARGET_MS, keyList, params } from '../lib/config.js';
+import { INVENTORY_URL, keyList, loadThresholds, params, QA_OPTIONS } from '../lib/config.js';
 import { summaryFor } from '../lib/summary.js';
 
 const TC = '60-PAI-PRF-04';
@@ -14,13 +14,12 @@ const SPREAD = Number(__ENV.SPREAD_SECONDS || 0);
 const keys = keyList();
 
 export const options = {
+  ...QA_OPTIONS,
   scenarios: {
     stores: { executor: 'per-vu-iterations', vus: STORES, iterations: 1, maxDuration: '10m' },
   },
-  thresholds: {
-    [`http_req_failed{tc:${TC}}`]: ['rate<0.01'],
-    [`http_req_duration{tc:${TC}}`]: [`p(95)<${TARGET_MS}`],
-  },
+  // Q-14: industry-standard thresholds (p95 < 2 s, p99 < 5 s, < 1% failed requests, > 99% passed checks).
+  thresholds: loadThresholds(TC),
 };
 
 /** Stops the run early when no API keys are configured. */
@@ -33,7 +32,7 @@ export default function () {
   if (SPREAD > 0) sleep(Math.random() * SPREAD);
   const key = keys[(__VU - 1) % keys.length];
   const res = http.get(INVENTORY_URL, params(key, TC, { stores: String(STORES) }));
-  check(res, { 'status is 200': (r) => r.status === 200 });
+  check(res, { 'status is 200': (r) => r.status === 200 }, { tc: TC });
 }
 
 /**

@@ -4,16 +4,24 @@ import { tc } from '../../src/testcases/tc';
 test(tc('09-PAI-KEY-02'), async ({ freshPartner }) => {
   // Steps 1-2: Log in as the Tech User, open the API tab and add City Hive (freshPartner fixture).
 
-  // Step 3: Click Generate Key.
+  // Step 3: Click Generate Key; a key is shown in the API Key column.
   await freshPartner.generateKey();
+  await expect(freshPartner.keyValue).toBeVisible();
 
-  // Step 4: Look at the key before clicking anything; it is masked.
+  // Step 4: Before clicking anything the key is masked and Show is offered.
   expect(await freshPartner.isKeyMasked()).toBe(true);
+  await expect(freshPartner.showButton).toBeVisible();
 
-  // Step 5: Click Show; the full key is readable.
+  // Step 5: Click Show; the full key is readable and the button changes to Hide.
   const key = await freshPartner.revealKey();
   expect(key.length).toBeGreaterThan(10);
+  await expect(freshPartner.hideButton).toBeVisible();
 
-  // Step 6: Remove the partner again.
+  // Step 6: Click Hide; the key is masked again and the button changes back to Show.
+  await freshPartner.hideKey();
+  expect(await freshPartner.isKeyMasked(key)).toBe(true);
+
+  // Step 7: Remove the partner again.
   await freshPartner.remove(true);
+  await expect(freshPartner.root).toBeHidden();
 });

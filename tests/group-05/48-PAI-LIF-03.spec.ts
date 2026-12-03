@@ -11,7 +11,8 @@ test(tc('48-PAI-LIF-03'), async ({ freshPartner, partnerApi }) => {
 
   // Step 4: Click Revoke and confirm; the key is removed from the panel.
   await freshPartner.revoke(true);
-  await expect(freshPartner.keyField).toBeHidden();
+  await expect(freshPartner.keyValue).toBeHidden();
+  await expect(freshPartner.noKeyMessage).toBeVisible();
 
   // Step 5: Call the endpoint with the revoked key; HTTP 401.
   expect((await partnerApi.getInventory({ apiKey: key })).status).toBe(401);

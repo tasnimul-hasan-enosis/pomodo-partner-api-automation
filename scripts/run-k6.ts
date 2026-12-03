@@ -7,7 +7,7 @@
 import { spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import '../src/config/env';
+import { env } from '../src/config/env';
 import { extractTcIds, getTestCase, openBlockersFor, RESULTS_DIR, ROOT } from '../src/testcases/registry';
 import { groupFilter } from './lib/cli';
 
@@ -50,7 +50,8 @@ for (const script of scripts) {
   }
   const e = process.env;
   const vars: Record<string, string | undefined> = {
-    API_BASE_URL: (e.API_BASE_URL || e.BASE_URL || 'https://qa.pomodocloud.com').replace(/\/+$/, ''),
+    // Host only: env.apiBaseUrl drops a pasted endpoint path, so k6 does not request /api/v1/partners/inventory twice.
+    API_BASE_URL: env.apiBaseUrl,
     API_KEY: e.API_KEY_A,
     API_KEY_RATE_LIMIT: e.API_KEY_RATE_LIMIT,
     API_KEYS: e.API_KEYS,
@@ -60,6 +61,8 @@ for (const script of scripts) {
   };
   const args = [
     'run',
+    // QA only: the QA certificate is expired / mismatched (as Playwright's ignoreHTTPSErrors). Remove once reissued.
+    '--insecure-skip-tls-verify',
     `k6/${script}`,
     ...Object.entries(vars)
       .filter(([, v]) => v)

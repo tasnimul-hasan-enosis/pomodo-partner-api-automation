@@ -1,10 +1,15 @@
-import type { Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { ApiInfoFieldset } from '../components/ApiInfoFieldset';
 import { env, requireValue } from '../config/env';
 import { BasePage } from './BasePage';
 
-/** Company Details screen (Non-Tech User). */
+/**
+ * Configuration > Company Control > Company Details (COMPANY_DETAILS_PATH, /Configuration/Details on QA).
+ * Tabs observed on 2026-12-03: Contact Info, Data Usage, Web Info, Time Zone.
+ */
 export class CompanyDetailsPage extends BasePage {
+  /** The Web Info tab. */
+  readonly webInfoTab: Locator;
   /** The API Info fieldset of the Web Info tab. */
   readonly apiInfo: ApiInfoFieldset;
 
@@ -14,6 +19,7 @@ export class CompanyDetailsPage extends BasePage {
    */
   constructor(page: Page) {
     super(page);
+    this.webInfoTab = page.getByRole('tab', { name: 'Web Info', exact: true });
     this.apiInfo = new ApiInfoFieldset(page);
   }
 
@@ -23,15 +29,25 @@ export class CompanyDetailsPage extends BasePage {
    */
   async open(): Promise<void> {
     await this.goto(requireValue('COMPANY_DETAILS_PATH', env.paths.companyDetails));
+    await expect(this.webInfoTab).toBeVisible();
   }
 
   /**
-   * Opens Company Details and its Web Info tab. TODO(MCP): confirm the tab locator.
+   * Clicks the Web Info tab and waits until the API Info fieldset shows.
+   * @returns The API Info fieldset component.
+   */
+  async selectWebInfo(): Promise<ApiInfoFieldset> {
+    await this.webInfoTab.click();
+    await expect(this.apiInfo.root).toBeVisible();
+    return this.apiInfo;
+  }
+
+  /**
+   * Opens Company Details and its Web Info tab.
    * @returns The API Info fieldset component.
    */
   async openWebInfo(): Promise<ApiInfoFieldset> {
     await this.open();
-    await this.page.getByRole('tab', { name: /web info/i }).click();
-    return this.apiInfo;
+    return this.selectWebInfo();
   }
 }

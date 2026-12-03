@@ -26,6 +26,18 @@ export function summaryFor(script, data) {
       }
     });
   });
+  // When setup() stops the script (for example a missing key in .env) no iteration runs and every threshold is
+  // evaluated over empty data, which k6 reports as passed. Such a run is not a result: record it as not executed.
+  const iterations = data.metrics.iterations ? data.metrics.iterations.values.count : 0;
+  if (!iterations) {
+    Object.keys(byTc).forEach((tc) => {
+      byTc[tc].passed = false;
+      byTc[tc].notRun = true;
+      byTc[tc].failures = [
+        { metric: 'iterations', threshold: 'count>0 (no iteration ran: setup() stopped the script, usually missing test data)' },
+      ];
+    });
+  }
   const out = { script: script, finishedAt: new Date().toISOString(), results: Object.values(byTc) };
   const files = { stdout: textSummary(data, { indent: ' ', enableColors: true }) };
   files['artifacts/test-results/k6/' + script + '.json'] = JSON.stringify(out, null, 2);

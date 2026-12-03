@@ -1,0 +1,37 @@
+BUG-001: network evidence captured by the Playwright trace of 02-PAI-TAB-02 (final run, 2026-12-03 09:24 UTC).
+Sanitized: cookies, session and anti-forgery headers are removed. Host: qa.pomodocloud.com (QA).
+
+=== Calls made while opening Tech User Config Options > API and adding "City Hive" ===
+GET  /Configuration/TechUserOptions                  -> 200 OK  (text/html)
+POST /Configuration/GetTechUserConfigOptions         -> 200 OK  (application/json)
+POST /Configuration/HasActiveTenderOfPomodoGiftCard  -> 200 OK  (application/json)
+POST /Configuration/GetApiPartners                   -> 404 Not Found  (see BUG-002)
+POST /Configuration/AddApiPartner                    -> 404 Not Found  (this bug)
+
+=== Request ===
+POST https://qa.pomodocloud.com/Configuration/AddApiPartner
+accept: */*
+content-type: application/x-www-form-urlencoded; charset=UTF-8
+x-requested-with: XMLHttpRequest
+origin: https://qa.pomodocloud.com
+referer: https://qa.pomodocloud.com/Configuration/TechUserOptions
+content-length: 21
+
+partnerName=City+Hive
+
+=== Response ===
+HTTP 404 Not Found
+cache-control: private
+content-type: text/html; charset=utf-8
+content-length: 3938
+server: Microsoft-IIS/10.0
+x-aspnet-version: 4.0.30319
+x-powered-by: ASP.NET
+date: Thu, 03 Dec 2026 09:24:27 GMT
+
+(body: standard ASP.NET error page, text extract)
+Server Error in '/' Application. The resource cannot be found.
+
+=== Reproductions ===
+Same 404 on AddApiPartner in every run of 2026-12-03 (runs at ~09:13 and ~09:24 UTC), for cases 02, 03, 04, 05, 06,
+07, 08, 09, 10 and 11 of group 01. No error message was shown in the UI; the Add Partner popup stayed open.

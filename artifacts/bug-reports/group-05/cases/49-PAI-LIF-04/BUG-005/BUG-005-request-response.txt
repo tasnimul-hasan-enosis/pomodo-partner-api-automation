@@ -1,0 +1,54 @@
+BUG-005: network evidence for switching API Status on Tech User Config Options > API and calling the Partner Inventory API (QA, 2026-12-03).
+Sanitized: no API key value, cookie or session value appears below. Response bodies are shortened. Host: qa.pomodocloud.com (QA).
+Sources: the Playwright trace and the API evidence attached by the partnerApi fixture for 49-PAI-LIF-04 (recorded run R4, 13:29 UTC),
+the trace of the earlier run of the same case (13:19 UTC), and an isolated reproduction script (13:40 UTC).
+
+=== Occurrence 1: recorded run R4, 13:30 UTC (stale 200 after Disabled was saved) ===
+13:30:48.921Z  POST /Configuration/AddApiPartner           -> 200  (24 ms)
+13:30:49.619Z  POST /Configuration/SetApiPartnerEnabled    -> 200  (320 ms)   API Status -> Enabled
+13:30:50.195Z  POST /Configuration/GenerateApiPartnerKey   -> 200  (669 ms)   "API key generated."
+13:30:52.015Z  GET  /api/v1/partners/inventory             -> 200  (2392 ms)  expected 200: OK
+13:30:54.897Z  POST /Configuration/SetApiPartnerEnabled    -> 200  (294 ms)   API Status -> Disabled, "Successfully saved." shown
+13:30:55.117Z  GET  /api/v1/partners/inventory             -> 200  (1864 ms)  expected 403: STALE (full catalog served)
+
+Response of the stale call (13:30:55):
+GET https://qa.pomodocloud.com/api/v1/partners/inventory
+X-Api-Key: <redacted>
+
+HTTP 200 OK (1864 ms)
+cache-control: no-store, no-cache
+content-length: 486299
+content-type: application/json; charset=utf-8
+content-encoding: gzip
+vary: Accept-Encoding
+server: Microsoft-IIS/10.0
+x-aspnet-version: 4.0.30319
+x-powered-by: ASP.NET
+date: Thu, 03 Dec 2026 13:30:56 GMT
+
+{"count":5834,"products":[ ...5834 products, shortened... ]}
+
+=== Occurrence 2: earlier run, 13:20 UTC (stale 403 after Enabled was saved) ===
+13:20:48.453Z  POST /Configuration/GenerateApiPartnerKey   -> 200
+13:20:49.632Z  POST /Configuration/SetApiPartnerEnabled    -> 200             API Status -> Enabled
+13:20:49.994Z  GET  /api/v1/partners/inventory             -> 200             expected 200: OK
+13:20:51.781Z  POST /Configuration/SetApiPartnerEnabled    -> 200             API Status -> Disabled
+13:20:52.001Z  GET  /api/v1/partners/inventory             -> 403             expected 403: OK
+13:20:52.418Z  POST /Configuration/SetApiPartnerEnabled    -> 200             API Status -> Enabled, "Successfully saved." shown
+13:20:52.624Z  GET  /api/v1/partners/inventory             -> 403             expected 200: STALE
+
+=== Occurrence 3: isolated reproduction (one key, 14 toggles, API call right before and right after each toggle) ===
+gap before toggle   new status   call after toggle   expected   result
+0 ms (x2)           Disabled     403, 403            403        OK
+0 ms (x2)           Enabled      200, 200            200        OK
+1000 ms             Disabled     403                 403        OK
+1000 ms             Enabled      200                 200        OK
+3000 ms             Disabled     200                 403        STALE; the very next call (about 0.2 s later) answered 403
+3000 ms             Enabled      200                 200        OK
+6000 ms (x2 dirs)   both         correct             -          OK
+15000 ms (x2 dirs)  both         correct             -          OK
+35000 ms (x2 dirs)  both         correct             -          OK
+
+Totals for the day: 3 stale answers in 57 checks made right after a saved API Status change (1 of 3 and 1 of 2 in the two runs of
+the case, 1 of 14 in the isolated script, 0 of 38 in four other probe scripts), about 5%. Every stale answer was corrected on the
+next call.

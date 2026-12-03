@@ -1,95 +1,46 @@
-import { type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { ApiInfoPartnerPanel } from './ApiInfoPartnerPanel';
 
-/** The read-only "API Info" fieldset in Company Details > Web Info. TODO(MCP): provisional locators. */
+/**
+ * The read-only "API Info" fieldset in Company Details > Web Info (`fieldset#api-info`, accessible as the
+ * group "API Info"; observed live on QA on 2026-12-03, with and without a City Hive partner).
+ */
 export class ApiInfoFieldset {
   /** The API Info fieldset. */
   readonly root: Locator;
-  /** The Gift Card Info fieldset (used to check the position of API Info). */
+  /** The Gift Card Info fieldset (rendered only when the retailer has the Pomodo Gift Card active). */
   readonly giftCardFieldset: Locator;
+  /** The note that tells the Non-Tech User to contact Pomodo support. */
+  readonly contactSupportNote: Locator;
+  /** The "View the Partner API documentation" link. */
+  readonly docsLink: Locator;
+  /** The message shown when the location has no partner (observed live on 2026-12-03). */
+  readonly emptyState: Locator;
+  /** Any button that would let a Non-Tech User change the API setup (there must be none). Icon-tolerant names. */
+  readonly managementControls: Locator;
 
   /**
    * Creates the component.
    * @param page - The Playwright page that shows the fieldset.
    */
-  constructor(page: Page) {
-    this.root = page
-      .locator('fieldset')
-      .filter({ hasText: /api info/i })
-      .first();
-    this.giftCardFieldset = page
-      .locator('fieldset')
-      .filter({ hasText: /gift card info/i })
-      .first();
-  }
-
-  /** The "contact support" note shown to Non-Tech Users. */
-  get contactSupportNote(): Locator {
-    return this.root.getByText(/contact (pomodo )?support/i);
-  }
-
-  /** Any button that would let a Non-Tech User change the API setup (there must be none). */
-  get managementControls(): Locator {
-    return this.root.getByRole('button', { name: /add|generate|regenerate|revoke|remove|edit/i });
+  constructor(private readonly page: Page) {
+    this.root = page.getByRole('group', { name: 'API Info', exact: true });
+    this.giftCardFieldset = page.getByRole('group', { name: 'Gift Card Info', exact: true });
+    this.contactSupportNote = this.root.getByText('To add, change or revoke an API key or partner, please contact Pomodo support.');
+    this.docsLink = this.root.getByRole('link', { name: 'View the Partner API documentation' });
+    this.emptyState = this.root.getByText('No API partners have been set up for this location.');
+    this.managementControls = this.root.getByRole('button', {
+      name: /^\W*(Add Partner|Generate Key|Regenerate|Revoke|Remove Partner|Edit|Save)\W*$/,
+    });
   }
 
   /**
-   * Finds the panel of one partner inside the fieldset.
-   * @param name - Partner name.
-   * @returns The panel locator.
+   * Gets the panel of a partner.
+   * @param name - Partner name, for example "City Hive".
+   * @returns The read-only panel component.
    */
-  partner(name: string): Locator {
-    return this.root.locator('section, div').filter({ hasText: name }).last();
-  }
-
-  /**
-   * Finds the Enabled/Disabled status text of a partner.
-   * @param name - Partner name.
-   * @returns The status locator.
-   */
-  statusOf(name: string): Locator {
-    return this.partner(name)
-      .getByText(/enabled|disabled/i)
-      .first();
-  }
-
-  /**
-   * Finds the key field of a partner.
-   * @param name - Partner name.
-   * @returns The key field locator.
-   */
-  keyField(name: string): Locator {
-    return this.partner(name)
-      .getByLabel(/api key/i)
-      .first();
-  }
-
-  /**
-   * Finds the Show button of a partner.
-   * @param name - Partner name.
-   * @returns The button locator.
-   */
-  showButton(name: string): Locator {
-    return this.partner(name).getByRole('button', { name: /^show$/i });
-  }
-
-  /**
-   * Finds the Copy button of a partner.
-   * @param name - Partner name.
-   * @returns The button locator.
-   */
-  copyButton(name: string): Locator {
-    return this.partner(name).getByRole('button', { name: /copy/i });
-  }
-
-  /**
-   * Finds the last-used text of a partner.
-   * @param name - Partner name.
-   * @returns The text locator.
-   */
-  lastUsed(name: string): Locator {
-    return this.partner(name)
-      .getByText(/last used/i)
-      .first();
+  partner(name: string): ApiInfoPartnerPanel {
+    return new ApiInfoPartnerPanel(this.page, name);
   }
 
   /**

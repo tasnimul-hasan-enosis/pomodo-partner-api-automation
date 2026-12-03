@@ -3,22 +3,24 @@ import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
 test(tc('04-PAI-TAB-04'), async ({ freshApiTab, techUi }) => {
-  // Step 1: Log in as the Tech User and open the API tab (freshApiTab fixture).
+  // Step 1: Log in as the Tech User and open Tech User Config Options > API (freshApiTab fixture).
 
   // Step 2: Add City Hive.
   const panel = await freshApiTab.addPartner(env.partnerName);
 
-  // Step 3: Switch the toggle on; the panel shows Enabled.
+  // Step 3: Click API Status; it reads Enabled and "Successfully saved." shows (checked by setEnabled).
   await panel.setEnabled(true);
+  await expect(panel.statusToggle).toHaveText('Enabled');
 
-  // Step 4: Reload the page and open the API tab again; the panel still shows Enabled.
-  await techUi.reload();
-  await techUi.apiTab.open();
-  expect(await freshApiTab.panel(env.partnerName).isEnabled()).toBe(true);
+  // Step 4: Reload the page and open the API tab again; API Status still reads Enabled.
+  await techUi.reloadApiTab();
+  await expect(panel.statusToggle).toHaveText('Enabled');
 
-  // Step 5: Switch the toggle off; the panel shows Disabled.
-  await freshApiTab.panel(env.partnerName).setEnabled(false);
+  // Step 5: Click API Status again; it reads Disabled and "Successfully saved." shows.
+  await panel.setEnabled(false);
+  await expect(panel.statusToggle).toHaveText('Disabled');
 
   // Step 6: Remove the partner again.
-  await freshApiTab.panel(env.partnerName).remove(true);
+  await panel.remove(true);
+  await expect(panel.root).toBeHidden();
 });

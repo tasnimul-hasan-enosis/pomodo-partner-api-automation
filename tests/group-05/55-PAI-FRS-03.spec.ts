@@ -3,9 +3,13 @@ import { env } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
-// Blocked by Q-09 and TD-01. How a sale appears in the response is not documented yet:
+// Q-09: no response cache. How a sale appears in the response is not documented yet:
 // this spec assumes the sale price replaces the price of the first price level. TODO: confirm.
 test(tc('55-PAI-FRS-03'), async ({ partnerApi, testData }) => {
+  // Test data, not an application result: a sale with a start and end time can only be scheduled in Inventory >
+  // Buy Down/Price Changes, which answers "This module is not activated" on QA retailer A (checked 2026-12-03).
+  // Remove this line once the module is activated and testData.scheduleSale drives it.
+  test.skip(true, 'Sale scheduling unavailable: Buy Down/Price Changes module is not activated on QA retailer A');
   test.setTimeout(180_000);
   const timeout = (env.cacheTtlSeconds + 5) * 1000;
 

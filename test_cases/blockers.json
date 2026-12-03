@@ -9,18 +9,18 @@
   "blockers": {
     "FEAT-API": {
       "type": "feature",
-      "status": "open",
-      "description": "Partner Inventory API (GET /api/v1/partners/inventory) deployed to QA"
+      "status": "resolved",
+      "description": "Partner Inventory API (GET /api/v1/partners/inventory) deployed to QA. The 404 of 2026-12-03 (BUG-003) is fixed: re-tested on 2026-12-03, a missing key answers 401 {error:{code:\"invalid_api_key\",...}}."
     },
     "FEAT-UI": {
       "type": "feature",
-      "status": "open",
-      "description": "Tech User Config > API tab and Company Details > API Info deployed to QA"
+      "status": "resolved",
+      "description": "Tech User Config Options > API tab and Company Details > Web Info > API Info deployed to QA. Their server actions (/Configuration/*ApiPartner*) no longer answer 404 (BUG-001, BUG-002 fixed, re-tested 2026-12-03). GenerateApiPartnerKey works again (BUG-004 fixed, re-tested 2026-12-03)."
     },
     "Q-09": {
       "type": "query",
-      "status": "open",
-      "description": "Caching / TTL / invalidation of inventory data"
+      "status": "resolved",
+      "description": "Caching / TTL / invalidation of inventory data. Answered: no response caching; accurate data comes first, while keeping DB CPU strain low. A change is returned on the next pull (INVENTORY_CACHE_TTL_SECONDS stays 0)."
     },
     "Q-11": {
       "type": "query",
@@ -29,28 +29,28 @@
     },
     "Q-12": {
       "type": "query",
-      "status": "open",
-      "description": "HTTP-vs-HTTPS, Retry-After and error.code values. 400/404/405 are out of Phase 1 scope."
+      "status": "resolved",
+      "description": "Extra HTTP errors. Answered: 400, 404 and 405 are not needed for now. HTTPS-only (plain HTTP not served) stays a security requirement; exact error.code values and Retry-After are not specified, so only the {error:{code,message}} shape is asserted."
     },
     "Q-14": {
       "type": "query",
-      "status": "open",
-      "description": "CPU / bandwidth thresholds for the 50-store load test"
+      "status": "resolved",
+      "description": "Load thresholds. Answered: no client numbers were given, so industry-standard k6 thresholds apply to the 50/100-store load runs (60, 61): http_req_duration p(95)<2000 and p(99)<5000 ms, http_req_failed rate<0.01, checks rate>0.99 (k6/lib/config.js LOAD_THRESHOLDS). Azure CPU and bandwidth are recorded for the cost estimate only; no numeric limit is agreed."
     },
     "Q-15": {
       "type": "query",
-      "status": "open",
-      "description": "Exact conditions and wording of 403 responses"
-    },
-    "Q-16": {
-      "type": "query",
-      "status": "open",
-      "description": "NEW: unit/format of flat-amount taxes (only percentage was answered in Q-03)"
+      "status": "resolved",
+      "description": "401 vs 403. Final decision (2026-12-03, primary specification City Hive Integration - Inventory API Requirements.docx, Errors and edge cases): a missing, invalid or revoked API key answers 401; a valid key with forbidden access (partner disabled at the location, Inventory endpoint not enabled, partner globally disabled) answers 403. Exact error.code and message wording are not specified; the 403 message uses generic partner wording."
     },
     "TD-01": {
       "type": "test-data",
-      "status": "open",
-      "description": "Test-data strategy decided (UI-created vs API/DB seeding, 5,000-product store)"
+      "status": "resolved",
+      "description": "Test-data strategy: keys are created in the UI by the Tech User (PRE-1) and stored in .env; BUG-004 is fixed (re-tested 2026-12-03), so keys can be generated again. Cases whose PRE-1/PRE-2 value is still empty in .env stop with a setup error naming the missing variable (not an application result)."
+    },
+    "TD-02": {
+      "type": "test-data",
+      "status": "resolved",
+      "description": "UI retailer with the Pomodo Gift Card active, so Company Details > Web Info renders Gift Card Info (case 12). Resolved: the Gift Card feature was enabled for the QA UI retailer."
     }
   }
 }

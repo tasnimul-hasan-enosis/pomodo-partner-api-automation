@@ -2,7 +2,7 @@
 
 ## Prerequisite Test Data
 
-Source: `City Hive Integration - Inventory API Requirements.docx` and `Queries - City Hive Integration - Inventory API.docx`. This section is setup guidance, not test cases (it has no `###` case headings, so it does not affect case serials). The cases below must not rely on data that already exists in the environment. Create the data below on QA before Group 03, in this order. All names carry the `QA` suffix so they never collide with business data. The way to create the data (UI, seeding or database) is still open (TD-01); until it is decided, the cases that need it stay skipped.
+Source: `City Hive Integration - Inventory API Requirements.docx`, the Jira breakdowns `PC_3689_Partner_API_Configuration_Screens.md` and `PC_3690_Partner_API_GET_Inventory_Endpoint.md`, and the query answers in `requirements/Queries_and_Answers.md` (decisions in `requirements/City Hive Inventory API Query Decisions.md`). This section is setup guidance, not test cases (it has no `###` case headings, so it does not affect case serials). The cases below must not rely on data that already exists in the environment. Create the data below on QA before Group 03, in this order. All names carry the `QA` suffix so they never collide with business data. TD-01 is resolved: keys are created in the UI by the Tech User (PRE-1) and stored in `.env`, now that Generate Key works again (BUG-004 fixed, re-tested 2026-12-03). A case whose PRE-1 or PRE-2 value is still empty in `.env` stops with a setup error that names the missing variable; that is missing test data, not an application result.
 
 Order of preparation: PRE-0 accounts and partner -> PRE-1 API keys -> PRE-2 products and stores. Secrets are never written in this file; they come from `.env` (see `.env.example`).
 
@@ -15,45 +15,48 @@ Role: Super User / Tech User.
 | Tech User                | QA alias `TECH_SUPPORT` with access to Tech User Config                                                                                                                        |
 | Non-Tech User            | QA alias `NON_TECH` for the QA retailer (read-only API Info)                                                                                                                   |
 | QA retailer for UI cases | A dedicated retailer that only the UI and end-to-end cases (Groups 01, 02, 05) use. Those cases add, enable and remove City Hive, which would revoke keys that other cases use |
-| QA retailer A            | The retailer used by most cases; at least one location. Assumption A-01: one retailer-level key covers all its locations                                                       |
-| QA retailer B            | A second retailer with its own key (isolation case 40)                                                                                                                         |
-| Partner                  | **City Hive** is offered in the Add Partner dropdown on Tech User Config > API                                                                                                 |
+| QA retailer A            | The retailer used by most cases; at least two locations (A and B). Assumption A-01: one key per partner per location, so each location has its own City Hive key               |
+| QA retailer B            | A second retailer with its own key (isolation case 40); Tech User alias `TECH_SUPPORT_B` (`TECH_SUPPORT_B_USER`)                                                               |
+| Partner                  | **City Hive** is added by name through the **Add Partner** popup on Tech User Config > API (PC-3689)                                                                           |
 | Endpoint                 | `GET /api/v1/partners/inventory` on `https://qa.pomodocloud.com` (confirm the API host; the requirements only say `<api-host>`)                                                |
 
 #### PRE-1 API keys
 
-Tech User generates the keys in Tech User Config > API and stores them in `.env`. The API cases (Groups 03 and 04) make about 30 calls with `API_KEY_A`; the limit is 60 requests per minute, so do not run them twice within one minute.
+Tech User generates the keys in Tech User Config > API and stores them in `.env`; `npx tsx scripts/provision-test-keys.ts <step>` does this without showing the keys (steps `city-hive`, `extras`, `retailer-b`, `remove-extras`). Retailer A is also the QA UI retailer, so the keys of `city-hive` must be created again after the UI cases that remove City Hive, and the dedicated partners of `extras` must be removed before 65-PAI-TAB-09 (it needs a location with no partner) and created again afterwards. The API cases (Groups 03 and 04) make about 30 calls with `API_KEY_A`; the limit is 60 requests per minute, so do not run them twice within one minute.
 
-| Key                                 | How to create                                                                                                            | Used by        |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| `API_KEY_A`                         | City Hive added, Enabled, Inventory checked, key generated (retailer A)                                                  | most API cases |
-| `API_KEY_B`                         | The same for retailer B                                                                                                  | 40             |
-| `API_KEY_LOCATION_B`                | City Hive added, Enabled, Inventory checked, key generated for a second location of retailer A                           | 63             |
-| `API_KEY_RATE_LIMIT`                | A separate key (retailer A or a spare retailer) used only by the rate-limit burst, which blocks a key for about a minute | 59             |
-| `API_KEY_REVOKED`                   | Generate a key, copy it, then **Revoke** it                                                                              | 33             |
-| `API_KEY_PARTNER_DISABLED`          | Key whose partner toggle is then switched to Disabled                                                                    | 35, 38         |
-| `API_KEY_ENDPOINT_DISABLED`         | Key whose Inventory checkbox is then unchecked                                                                           | 36             |
-| `API_KEY_PARTNER_GLOBALLY_DISABLED` | Key of a partner that Pomodo disables at platform level (needs support access)                                           | 37             |
+| Key                                 | How to create                                                                                                   | Used by        |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------- |
+| `API_KEY_A`                         | City Hive added, Enabled, Inventory checked, key generated (retailer A, location A)                             | most API cases |
+| `API_KEY_B`                         | The same for retailer B                                                                                         | 40             |
+| `API_KEY_LOCATION_B`                | City Hive added, Enabled, Inventory checked, key generated for a second location of retailer A                  | 63             |
+| `API_KEY_RATE_LIMIT`                | Dedicated partner `Partner Rate Limit QA` on retailer A (Enabled, Inventory), used only by the rate-limit burst | 59             |
+| `API_KEY_REVOKED`                   | Generate a key, copy it, then **Revoke** it                                                                     | 33             |
+| `API_KEY_PARTNER_DISABLED`          | Dedicated partner `Partner Disabled QA` on retailer A: key generated, then API Status switched to Disabled      | 35, 38         |
+| `API_KEY_ENDPOINT_DISABLED`         | Dedicated partner `Partner No Inventory QA` on retailer A: Enabled, key generated, then Inventory unchecked     | 36             |
+| `API_KEY_PARTNER_GLOBALLY_DISABLED` | Key of a partner that Pomodo disables at platform level (needs support access)                                  | 37             |
 
 #### PRE-2 Products and stores
 
-| Record                              | Value                                                                                                                                               | Used by   |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| QA product without tax group        | Active product of retailer A with no tax group (`NO_TAX_PRODUCT_ID`)                                                                                | 25        |
-| QA product with flat tax            | Product with a flat-amount tax                                                                                                                      | 26        |
-| QA shared product                   | Active product with at least two price levels (`SHARED_PRODUCT_ID`, `EXPECTED_PRICE_LEVEL_IDS`)                                                     | 28, 53-56 |
-| QA location price comparison        | Same shared product and price level with controlled values in locations A and B (`LOCATION_PRICE_LEVEL_ID`, `LOCATION_A_PRICE`, `LOCATION_B_PRICE`) | 63        |
-| QA inactive product                 | Product set inactive (`INACTIVE_PRODUCT_ID`)                                                                                                        | 29        |
-| QA product with quantity 0 or below | Product with on-hand quantity 0 or negative (`NON_POSITIVE_QTY_PRODUCT_ID`)                                                                         | 30        |
-| QA product only in retailer B       | Product that exists only for retailer B (`RETAILER_B_ONLY_PRODUCT_ID`)                                                                              | 40        |
-| QA store with about 5,000 products  | Store with about 5,000 products and a key (`API_KEY_5000`)                                                                                          | 57, 58    |
-| QA stores for load                  | 50 (later 100) stores with keys, comma separated in `API_KEYS`                                                                                      | 60, 61    |
+| Record                              | Value                                                                                                                                                                                                                          | Used by   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| QA product without tax group        | Active product of retailer A with no tax group (`NO_TAX_PRODUCT_ID`)                                                                                                                                                           | 25        |
+| QA product with flat tax            | Product of retailer A whose tax group is `QA Flat Tax Group` (only tax: `QA Flat Tax`, Flat $0.25), set in Inventory > Products (`FLAT_TAX_PRODUCT_ID`)                                                                        | 26        |
+| QA shared product                   | Active product with at least two price levels (`SHARED_PRODUCT_ID`, `EXPECTED_PRICE_LEVEL_IDS`)                                                                                                                                | 28, 53-55 |
+| QA committed product                | Active product of retailer A with an open commitment (Qty Committed above 0, from an order) (`COMMITTED_PRODUCT_ID`)                                                                                                           | 56        |
+| QA location price comparison        | Same shared product and price level with controlled values in locations A and B (`LOCATION_PRICE_LEVEL_ID`, `LOCATION_A_PRICE`, `LOCATION_B_PRICE`)                                                                            | 63        |
+| QA inactive product                 | Product set inactive (`INACTIVE_PRODUCT_ID`)                                                                                                                                                                                   | 29        |
+| QA product with quantity 0 or below | Product with on-hand quantity 0 or negative (`NON_POSITIVE_QTY_PRODUCT_ID`)                                                                                                                                                    | 30        |
+| QA product only in retailer B       | Product that exists only for retailer B (`RETAILER_B_ONLY_PRODUCT_ID`)                                                                                                                                                         | 40        |
+| QA store with about 5,000 products  | Store with about 5,000 products and a key (`API_KEY_5000`; retailer A has 5,834, so it is a copy of `API_KEY_A`)                                                                                                               | 57, 58    |
+| QA stores for load                  | 50 (later 100) stores with keys, comma separated in `API_KEYS`. QA has no 50 stores: five dedicated partners `Partner Load 1 QA` to `Partner Load 5 QA` on retailer A give five keys, reused round-robin by the virtual stores | 60, 61    |
 
-Cases that change these records restore them at the end, as stated in the case.
+Cases that change these records restore them at the end, as stated in the case. Product changes are made in the web portal (**Inventory > Products > Search > product**): Qty On Hand and Tax Group on Basic Details (Save & Continue, "Successfully updated product"), price level prices on Pricing (price level dialog, "Successfully updated price level."). Qty Committed cannot be edited there (it comes from orders), and sale prices with a start and end time need Inventory > Buy Down/Price Changes, which is not activated on QA retailer A (55).
 
 ## Group 01 - Tech User Config: API tab
 
-Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech User Config > API tab; Q-11 is resolved in `requirements/City Hive Inventory API Query Decisions.md`. Group precondition: the Partner API admin UI is deployed on QA and the QA Tech User exists (**Prerequisite Test Data**, PRE-0). Each case sets up its own starting state and removes the City Hive partner again at the end.
+Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech User Config > API tab, and Jira `PC_3689_Partner_API_Configuration_Screens.md` (Add Partner popup); Q-11 is resolved in `requirements/City Hive Inventory API Query Decisions.md`. Group precondition: the Partner API admin UI is deployed on QA and the QA Tech User exists (**Prerequisite Test Data**, PRE-0). Each case sets up its own starting state and removes the City Hive partner again at the end.
+
+Live implementation (re-explored on QA on 2026-12-03 after the 404 fix): the screen is **Configuration → Tech Control → Tech User Config Options** (`/Configuration/TechUserOptions`), tab **API**. The tab shows an info banner, the **Add Partner** button and a **View the Partner API documentation** link; with no partner it shows "No partners have been added for this location yet." **Add Partner** opens a popup with a **Partner Name** field and the buttons **Add Partner** and **Cancel**; on success the popup closes, the message "Partner added." is shown and the partner panel appears. A new partner is **Disabled** and has **Inventory** selected. Each partner panel uses toggle buttons, not a switch or checkboxes: **API Status** reads **Enabled** or **Disabled**, and **Enabled Endpoints** lists **Inventory**, **Customers (Coming soon)** and **Transactions (Coming soon)**. Without a key the key table shows only **API Key** with "No API key has been generated for this partner." and **Generate Key**; with a key it adds **Created On** and **Last Used** (format `MM/DD/YYYY h:mm:ss am/pm`, **Never** when empty) and offers **Show**/**Hide**, **Regenerate** and **Revoke**. **Remove Partner** is below the table. Regenerate, Revoke and Remove Partner ask for confirmation with the buttons **YES** and **NO**. Each change is saved at once and confirmed by a short message ("Successfully saved.", "Partner removed."). Earlier on 2026-12-03 **Generate Key** failed in every partner state (BUG-004); after the fix the key states were checked live on 2026-12-03: "API key generated." is shown, the key is masked as its 3-character prefix, 16 `•` and its last 4 characters (for example `xx_••••••••••••••••1a2B`), **Show** reveals the full key and turns into **Hide**, **Created On** shows the creation time and **Last Used** reads **Never** until the key is used.
 
 ### 01-PAI-TAB-01 - API tab is visible to a Tech User with an Add Partner control
 
@@ -63,10 +66,10 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech 
 | Environment  | `https://qa.pomodocloud.com`                                 |
 | Precondition | The Partner API admin UI is deployed (PRE-0).                |
 
-| #   | Steps                                                  | Expected result                                                                      |
-| --- | ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| 1   | Log in as the Tech User and open **Tech User Config**. | Tech User Config opens.                                                              |
-| 2   | Click the **API** tab.                                 | The **API** tab opens and shows the partner dropdown and the **Add Partner** button. |
+| #   | Steps                                                                                         | Expected result                                                                                                               |
+| --- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User and open **Configuration → Tech User Config Options** (Tech Control). | The **Tech User Config Options** page opens.                                                                                  |
+| 2   | Click the **API** tab.                                                                        | The **API** tab opens with the info banner about integration partners, the **Add Partner** button and the documentation link. |
 
 ### 02-PAI-TAB-02 - City Hive can be added as a partner
 
@@ -76,12 +79,12 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Open the partner dropdown.                                                         | **City Hive** is listed.                                                        |
-| 3   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 4   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                                             |
+| 2   | Click **Add Partner**.                                                                                | The **Add Partner** popup opens with an empty **Partner Name** field.                              |
+| 3   | Enter **City Hive** in **Partner Name** and click **Add Partner**.                                    | The popup closes, the message "Partner added." is shown and a **City Hive** partner panel appears. |
+| 4   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The message "Partner removed." is shown and the City Hive panel is removed.                        |
 
 ### 03-PAI-TAB-03 - A newly added partner is disabled by default
 
@@ -91,12 +94,12 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | Read the Enabled/Disabled toggle of the City Hive panel.                           | The toggle is Off (Disabled).                                                   |
-| 4   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                        |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button. |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                 |
+| 3   | Read the **API Status** button of the City Hive panel.                                                | It reads **Disabled**.                                 |
+| 4   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                        |
 
 ### 04-PAI-TAB-04 - Partner can be enabled and disabled with the toggle
 
@@ -106,14 +109,14 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | Switch the toggle on.                                                              | The panel shows Enabled.                                                        |
-| 4   | Reload the page and open the **API** tab again.                                    | The panel still shows Enabled.                                                  |
-| 5   | Switch the toggle off.                                                             | The panel shows Disabled.                                                       |
-| 6   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                                       |
+| --- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                                |
+| 3   | Click the **API Status** button.                                                                      | It reads **Enabled** and the message "Successfully saved." is shown.  |
+| 4   | Reload the page and open the **API** tab again.                                                       | **API Status** still reads **Enabled**.                               |
+| 5   | Click the **API Status** button again.                                                                | It reads **Disabled** and the message "Successfully saved." is shown. |
+| 6   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                                       |
 
 ### 05-PAI-TAB-05 - Only Inventory is selectable under Enabled Endpoints
 
@@ -123,14 +126,14 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | Look at **Enabled Endpoints** in the City Hive panel.                              | Inventory, Customers and Transactions are listed.                               |
-| 4   | Try to change the **Inventory** checkbox.                                          | The Inventory checkbox can be changed.                                          |
-| 5   | Try to change the **Customers** and **Transactions** checkboxes.                   | Both are disabled and marked "coming soon".                                     |
-| 6   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                                                                          |
+| --- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                                                   |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                                                                   |
+| 3   | Look at **Enabled Endpoints** in the City Hive panel.                                                 | Three buttons are listed: **Inventory**, **Customers (Coming soon)** and **Transactions (Coming soon)**. |
+| 4   | Check whether the **Inventory** button can be clicked.                                                | The Inventory button is enabled.                                                                         |
+| 5   | Check whether **Customers (Coming soon)** and **Transactions (Coming soon)** can be clicked.          | Both buttons are disabled.                                                                               |
+| 6   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                                                                          |
 
 ### 06-PAI-TAB-06 - Remove Partner asks for confirmation and removes the panel only when confirmed
 
@@ -140,12 +143,13 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | Click **Remove Partner** and choose **Cancel** in the confirmation dialog.         | The dialog closes and the City Hive panel is still shown.                       |
-| 4   | Click **Remove Partner** again and confirm.                                        | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                                                                                                                                                  |
+| --- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                                                                                                                           |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                                                                                                                                           |
+| 3   | Click **Remove Partner**.                                                                             | A confirmation asks "Removing City Hive revokes its API key and removes it from this location. The partner will stop working for this store. Continue?" with **YES** and **NO**. |
+| 4   | Click **NO**.                                                                                         | The dialog closes and the City Hive panel is still shown.                                                                                                                        |
+| 5   | Click **Remove Partner** again and click **YES**.                                                     | The message "Partner removed." is shown and the City Hive panel is removed.                                                                                                      |
 
 ### 07-PAI-TAB-07 - Inventory selection is persisted under Enabled Endpoints
 
@@ -155,14 +159,16 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | Locate **Inventory** under **Enabled Endpoints**.                                  | Inventory is the only Phase 1 inventory setting.                                |
-| 4   | Select the **Inventory** checkbox.                                                 | Inventory is selected.                                                          |
-| 5   | Reload the page and open the **API** tab.                                          | Inventory remains selected.                                                     |
-| 6   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                                                          |
+| --- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                                   |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                                                   |
+| 3   | Locate **Inventory** under **Enabled Endpoints**.                                                     | The Inventory button is shown and is selected (default for a new partner).               |
+| 4   | Click **Inventory**.                                                                                  | Inventory is cleared (no check mark) and the message "Successfully saved." is shown.     |
+| 5   | Reload the page and open the **API** tab.                                                             | Inventory remains cleared.                                                               |
+| 6   | Click **Inventory** again.                                                                            | Inventory is selected (check mark shown) and the message "Successfully saved." is shown. |
+| 7   | Reload the page and open the **API** tab.                                                             | Inventory remains selected.                                                              |
+| 8   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                                                          |
 
 ### 08-PAI-KEY-01 - Generate Key shows a masked key and creation date
 
@@ -172,13 +178,14 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                           |
-| --- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button.           |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                                    |
-| 3   | In the City Hive panel, click **Generate Key**.                                    | A key is shown masked, with its creation date.                                            |
-| 4   | Check the buttons in the panel.                                                    | **Show**, **Regenerate** and **Revoke** are offered; **Generate Key** is no longer shown. |
-| 5   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                           |
+| #   | Steps                                                                                                 | Expected result                                                                                                                                                                                                                           |
+| --- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                                                                                                                                                                                    |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** panel appears; the key row says "No API key has been generated for this partner."                                                                                                                                         |
+| 3   | In the City Hive panel, click **Generate Key**.                                                       | The message "API key generated." is shown and the **API Key** column shows the key masked as its 3-character prefix, 16 `•` and its last 4 characters (for example `xx_••••••••••••••••1a2B`). (BUG-004, fixed and re-tested 2026-12-03.) |
+| 4   | Read **Created On** and **Last Used**.                                                                | **Created On** shows the creation date and time (`MM/DD/YYYY h:mm:ss am/pm`); **Last Used** reads **Never**.                                                                                                                              |
+| 5   | Check the buttons in the key row.                                                                     | **Show**, **Regenerate** and **Revoke** are offered; **Generate Key** is no longer shown.                                                                                                                                                 |
+| 6   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                                                                                                                                                                                                           |
 
 ### 09-PAI-KEY-02 - Show reveals the key and it is masked by default
 
@@ -188,14 +195,15 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | In the City Hive panel, click **Generate Key**.                                    | A key is shown masked, with its creation date.                                  |
-| 4   | Look at the key before clicking anything.                                          | The key is masked.                                                              |
-| 5   | Click **Show**.                                                                    | The full key is readable.                                                       |
-| 6   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                                  |
+| --- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.           |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                           |
+| 3   | In the City Hive panel, click **Generate Key**.                                                       | A key is shown in the **API Key** column.                        |
+| 4   | Look at the key before clicking anything.                                                             | The key is masked and the **Show** button is offered.            |
+| 5   | Click **Show**.                                                                                       | The full key is readable and the button changes to **Hide**.     |
+| 6   | Click **Hide**.                                                                                       | The key is masked again and the button changes back to **Show**. |
+| 7   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                                  |
 
 ### 10-PAI-KEY-03 - Regenerate asks for confirmation and changes the key only when confirmed
 
@@ -205,15 +213,16 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | In the City Hive panel, click **Generate Key**.                                    | A key is shown masked, with its creation date.                                  |
-| 4   | Click **Show** and note the key.                                                   | The key is readable.                                                            |
-| 5   | Click **Regenerate** and choose **Cancel**.                                        | The dialog closes and the key is unchanged.                                     |
-| 6   | Click **Regenerate** again and confirm, then click **Show**.                       | A new key is shown that differs from the noted key.                             |
-| 7   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                                                                                                                                                                                        |
+| --- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                                                                                                                                                                 |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                                                                                                                                                                                 |
+| 3   | In the City Hive panel, click **Generate Key**.                                                       | A masked key is shown.                                                                                                                                                                                                 |
+| 4   | Click **Show** and note the key.                                                                      | The key is readable.                                                                                                                                                                                                   |
+| 5   | Click **Regenerate**.                                                                                 | A confirmation asks "Regenerating the key stops the current key from working immediately. City Hive will not be able to pull data for this location until it receives the new key. Continue?" with **YES** and **NO**. |
+| 6   | Click **NO**.                                                                                         | The dialog closes and the key is unchanged.                                                                                                                                                                            |
+| 7   | Click **Regenerate** again, click **YES**, then click **Show**.                                       | The message "API key regenerated." is shown and the new key differs from the noted key.                                                                                                                                |
+| 8   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                                                                                                                                                                                        |
 
 ### 11-PAI-KEY-04 - Revoke asks for confirmation and removes the key only when confirmed
 
@@ -223,47 +232,94 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Tech 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | In the City Hive panel, click **Generate Key**.                                    | A key is shown masked, with its creation date.                                  |
-| 4   | Click **Revoke** and choose **Cancel**.                                            | The dialog closes and the key is still shown.                                   |
-| 5   | Click **Revoke** again and confirm.                                                | The key is removed and the panel shows **Generate Key** again.                  |
-| 6   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                                                                                                                                                                      |
+| --- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                                                                                                                                               |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                                                                                                                                                               |
+| 3   | In the City Hive panel, click **Generate Key**.                                                       | A masked key is shown.                                                                                                                                                                               |
+| 4   | Click **Revoke**.                                                                                     | A confirmation asks "Revoking the key stops it from working immediately. City Hive will not be able to pull data for this location until a new key is generated. Continue?" with **YES** and **NO**. |
+| 5   | Click **NO**.                                                                                         | The dialog closes and the key is still shown.                                                                                                                                                        |
+| 6   | Click **Revoke** again and click **YES**.                                                             | The message "API key revoked." is shown; the key row says "No API key has been generated for this partner." and **Generate Key** is offered again.                                                   |
+| 7   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                                                                                                                                                                      |
+
+### 64-PAI-TAB-08 - Add Partner popup needs a name and can be closed without adding a partner
+
+| Field        | Value                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`, credentials from `.env`)                                                                |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                |
+| Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
+
+| #   | Steps                                                                                                 | Expected result                                                                                        |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                                                 |
+| 2   | Click **Add Partner**.                                                                                | The **Add Partner** popup opens; **Partner Name** is empty and the **Add Partner** button is disabled. |
+| 3   | Type only spaces into **Partner Name**.                                                               | The **Add Partner** button stays disabled.                                                             |
+| 4   | Replace the text with **City Hive**.                                                                  | The **Add Partner** button is enabled.                                                                 |
+| 5   | Click **Cancel**.                                                                                     | The popup closes and no City Hive panel is added.                                                      |
+| 6   | Click **Add Partner** again.                                                                          | The popup opens with an empty **Partner Name** field.                                                  |
+| 7   | Click the **X** (Close) button in the popup header.                                                   | The popup closes and no City Hive panel is added.                                                      |
+
+### 65-PAI-TAB-09 - API tab shows a message when the location has no partner
+
+| Field        | Value                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`, credentials from `.env`)                                            |
+| Environment  | `https://qa.pomodocloud.com`                                                                            |
+| Precondition | The Partner API admin UI is deployed (PRE-0). No partner at all exists for the QA UI retailer location. |
+
+| #   | Steps                                                                                                 | Expected result                                                            |
+| --- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                     |
+| 2   | Look at the area below **Add Partner**.                                                               | The message "No partners have been added for this location yet." is shown. |
+
+### 67-PAI-TAB-10 - Partner API documentation link opens Swagger UI in a new tab
+
+| Field        | Value                                                        |
+| ------------ | ------------------------------------------------------------ |
+| Role         | Tech User (QA alias `TECH_SUPPORT`, credentials from `.env`) |
+| Environment  | `https://qa.pomodocloud.com`                                 |
+| Precondition | The Partner API admin UI is deployed (PRE-0).                |
+
+| #   | Steps                                                                                                 | Expected result                                                                            |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **View the Partner API documentation** link.                |
+| 2   | Click **View the Partner API documentation**.                                                         | A new browser tab opens the Swagger UI page **Pomodo Partner API** at `/swagger/ui/index`. |
 
 ## Group 02 - Company Details: API Info (Non-Tech User, read-only)
 
 Source: `City Hive Integration - Inventory API Requirements.docx`, section Company Details > Web Info > API Info. Group precondition: a Tech User has configured City Hive for the QA retailer (Group 01, PRE-0 and PRE-1). The Non-Tech User can only view this fieldset.
 
+Live implementation (re-explored on QA on 2026-12-03 after the 404 fix): Company Details is **Configuration → Company Control → Company Details** (`/Configuration/Details`) with the tabs **Contact Info**, **Data Usage**, **Web Info** and **Time Zone**. **Web Info** holds the **API Info** fieldset with the note "To add, change or revoke an API key or partner, please contact Pomodo support." and a **View the Partner API documentation** link. With no partner it reads "No API partners have been set up for this location." Each partner panel shows a disabled **API Status** button, disabled endpoint buttons, and the key table; with a key the table adds **Created On** and **Last Used**, shows the key masked as its 3-character prefix, 16 `•` and its last 4 characters (for example `xx_••••••••••••••••1a2B`) and offers **Show**/**Hide** and **Copy** (checked live on 2026-12-03 after the BUG-004 fix). On 2026-12-03 the **Gift Card Info** fieldset was not rendered for the QA UI retailer (the Pomodo Gift Card was not active); the Gift Card feature has since been enabled for that retailer, so case 12 can run (TD-02 resolved).
+
 ### 12-PAI-INF-01 - API Info fieldset sits below Gift Card Info in Company Details > Web Info
 
-| Field        | Value                                                        |
-| ------------ | ------------------------------------------------------------ |
-| Role         | Non-Tech User (QA alias `NON_TECH`, credentials from `.env`) |
-| Environment  | `https://qa.pomodocloud.com`                                 |
-| Precondition | The Partner API admin UI is deployed (PRE-0).                |
+| Field        | Value                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Non-Tech User (QA alias `NON_TECH`, credentials from `.env`)                                                                                        |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                        |
+| Precondition | The Partner API admin UI is deployed (PRE-0). The retailer has the Pomodo Gift Card active, so Web Info shows **Gift Card Info** (TD-02, resolved). |
 
-| #   | Steps                                                     | Expected result                                              |
-| --- | --------------------------------------------------------- | ------------------------------------------------------------ |
-| 1   | Log in as the Non-Tech User and open **Company Details**. | Company Details opens.                                       |
-| 2   | Click the **Web Info** tab.                               | The Web Info tab opens.                                      |
-| 3   | Find the **Gift Card Info** and **API Info** fieldsets.   | The **API Info** fieldset is shown below **Gift Card Info**. |
+| #   | Steps                                                                     | Expected result                                                                       |
+| --- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 1   | Log in as the Non-Tech User and open **Configuration → Company Details**. | Company Details opens with the tabs Contact Info, Data Usage, Web Info and Time Zone. |
+| 2   | Click the **Web Info** tab.                                               | The Web Info tab opens.                                                               |
+| 3   | Find the **Gift Card Info** and **API Info** fieldsets.                   | The **API Info** fieldset is shown below **Gift Card Info**.                          |
 
 ### 13-PAI-INF-02 - API Info shows partner status, endpoints, masked key and last used
 
-| Field        | Value                                                                                               |
-| ------------ | --------------------------------------------------------------------------------------------------- |
-| Role         | Non-Tech User (QA alias `NON_TECH`, credentials from `.env`)                                        |
-| Environment  | `https://qa.pomodocloud.com`                                                                        |
-| Precondition | A Tech User has added City Hive, enabled it and generated a key for the QA retailer (PRE-0, PRE-1). |
+| Field        | Value                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Role         | Non-Tech User (QA alias `NON_TECH`, credentials from `.env`)                                                            |
+| Environment  | `https://qa.pomodocloud.com`                                                                                            |
+| Precondition | A Tech User has added City Hive, enabled it, selected Inventory and generated a key for the QA retailer (PRE-0, PRE-1). |
 
-| #   | Steps                                                                | Expected result                                                                            |
-| --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| 1   | Log in as the Non-Tech User and open **Company Details → Web Info**. | The Web Info tab opens.                                                                    |
-| 2   | Find the **City Hive** panel in **API Info**.                        | The panel shows the status Enabled.                                                        |
-| 3   | Read the endpoints and the key.                                      | The Inventory endpoint is listed and the key is masked with **Show** and **Copy** buttons. |
-| 4   | Read the last-used information.                                      | The last-used information is shown.                                                        |
+| #   | Steps                                                                                | Expected result                                                                  |
+| --- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| 1   | Log in as the Non-Tech User and open **Configuration → Company Details → Web Info**. | The Web Info tab shows the **API Info** fieldset.                                |
+| 2   | Find the **City Hive** panel in **API Info**.                                        | The **API Status** button reads **Enabled**.                                     |
+| 3   | Read **Enabled Endpoints** and the **API Key** column.                               | **Inventory** is selected; the key is masked with **Show** and **Copy** buttons. |
+| 4   | Read **Created On** and **Last Used**.                                               | Both are shown (**Last Used** reads **Never** until the key is used).            |
 
 ### 14-PAI-INF-03 - API Info is read-only for Non-Tech Users
 
@@ -273,11 +329,12 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Compa
 | Environment  | `https://qa.pomodocloud.com`                                                                        |
 | Precondition | A Tech User has added City Hive, enabled it and generated a key for the QA retailer (PRE-0, PRE-1). |
 
-| #   | Steps                                                                     | Expected result                                                            |
-| --- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 1   | Log in as the Non-Tech User and open **Company Details → Web Info**.      | The Web Info tab opens.                                                    |
-| 2   | Look for controls to add, enable, generate, regenerate, revoke or remove. | No such controls exist.                                                    |
-| 3   | Read the note in the fieldset.                                            | A note tells the Non-Tech User to contact support to change the API setup. |
+| #   | Steps                                                                                                                            | Expected result                                                                                                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Non-Tech User and open **Configuration → Company Details → Web Info**.                                             | The Web Info tab shows the **API Info** fieldset.                                                                   |
+| 2   | Look for buttons to add, generate, regenerate, revoke or remove, and check the **API Status** and endpoint buttons of City Hive. | No add, generate, regenerate, revoke or remove buttons exist; the **API Status** and endpoint buttons are disabled. |
+| 3   | Read the note in the fieldset.                                                                                                   | The note reads "To add, change or revoke an API key or partner, please contact Pomodo support."                     |
+| 4   | Find the **View the Partner API documentation** link.                                                                            | The link is shown in the fieldset.                                                                                  |
 
 ### 15-PAI-INF-04 - Copy button copies the API key to the clipboard
 
@@ -287,11 +344,24 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, section Compa
 | Environment  | `https://qa.pomodocloud.com`                                                                        |
 | Precondition | A Tech User has added City Hive, enabled it and generated a key for the QA retailer (PRE-0, PRE-1). |
 
-| #   | Steps                                                                | Expected result                       |
-| --- | -------------------------------------------------------------------- | ------------------------------------- |
-| 1   | Log in as the Non-Tech User and open **Company Details → Web Info**. | The Web Info tab opens.               |
-| 2   | In the **City Hive** panel click **Show**.                           | The full key is readable.             |
-| 3   | Click **Copy**, then paste into a text field.                        | The pasted text equals the key shown. |
+| #   | Steps                                                                                | Expected result                                                                               |
+| --- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Non-Tech User and open **Configuration → Company Details → Web Info**. | The Web Info tab shows the **API Info** fieldset.                                             |
+| 2   | In the **City Hive** panel click **Show**.                                           | The full key is readable.                                                                     |
+| 3   | Click **Copy**, then paste into a text field.                                        | The message "API key copied to clipboard." is shown and the pasted text equals the key shown. |
+
+### 66-PAI-ACS-01 - Non-Tech User cannot open Tech User Config Options
+
+| Field        | Value                                                        |
+| ------------ | ------------------------------------------------------------ |
+| Role         | Non-Tech User (QA alias `NON_TECH`, credentials from `.env`) |
+| Environment  | `https://qa.pomodocloud.com`                                 |
+| Precondition | The Partner API admin UI is deployed (PRE-0).                |
+
+| #   | Steps                                                                                  | Expected result                                                                          |
+| --- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1   | Log in as the Non-Tech User and open **Configuration → Company Details**.              | The Configuration side menu has no **Tech Control** section.                             |
+| 2   | Open the Tech User Config Options address (`/Configuration/TechUserOptions`) directly. | The page reads "This option is not valid for current user." and no **API** tab is shown. |
 
 ## Group 03 - Inventory API response contract
 
@@ -429,18 +499,18 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Endp
 | 1   | Send `GET /api/v1/partners/inventory` with header `X-Api-Key: <API_KEY_A>`. | HTTP 200 and a JSON body.                   |
 | 2   | Find the QA product with no tax group (PRE-2).                              | `taxes` is `[]` (not null and not missing). |
 
-### 26-PAI-TAX-03 - Flat-amount tax uses the documented unit
+### 26-PAI-TAX-03 - Flat-amount tax is returned as a numeric amount
 
-| Field        | Value                                                                                                                                                                                  |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Role         | API client using the QA retailer A key (`API_KEY_A` from `.env`)                                                                                                                       |
-| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                           |
-| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The QA product with a flat tax exists (PRE-2). Pending Q-16. |
+| Field        | Value                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Role         | API client using the QA retailer A key (`API_KEY_A` from `.env`)                                                                                                                                                                           |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                               |
+| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The QA product with a flat tax exists (PRE-2, `FLAT_TAX_PRODUCT_ID`). The flat-tax unit is not specified (Q-03). |
 
-| #   | Steps                                                                       | Expected result                                                                                    |
-| --- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 1   | Send `GET /api/v1/partners/inventory` with header `X-Api-Key: <API_KEY_A>`. | HTTP 200 and a JSON body.                                                                          |
-| 2   | Find the QA product with a flat tax (PRE-2).                                | `type` is `flat` and `amount` uses the unit confirmed in Q-16 (dollars or cents, to be confirmed). |
+| #   | Steps                                                                       | Expected result                                     |
+| --- | --------------------------------------------------------------------------- | --------------------------------------------------- |
+| 1   | Send `GET /api/v1/partners/inventory` with header `X-Api-Key: <API_KEY_A>`. | HTTP 200 and a JSON body.                           |
+| 2   | Find the QA product with a flat tax (PRE-2).                                | Its tax has `type` `flat` and `amount` is a number. |
 
 ### 27-PAI-PRC-01 - Each price has id, price_level_id, price_level and a numeric price
 
@@ -509,7 +579,7 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Endp
 
 ## Group 04 - Authentication, access and errors
 
-Source: `City Hive Integration - Inventory API Requirements.docx`, sections Authentication, Security and Errors; open answers Q-12 and Q-15 in the queries file. Group precondition: **Prerequisite Test Data** PRE-1 (all key variants). Steps are automated as Playwright API tests (see `tests/group-04/`). Cases that depend on Q-12 or Q-15 assert the status code now and the exact wording once the answer is known.
+Source: `City Hive Integration - Inventory API Requirements.docx`, sections Authentication, Security and Errors; answers Q-12 and Q-15 in `requirements/Queries_and_Answers.md`. Q-15 (final, following the "Errors and edge cases" table of the primary specification): a missing, invalid or revoked key returns 401; a valid key with forbidden access (partner disabled at the location, Inventory endpoint not enabled, partner globally disabled) returns 403. Q-12: 400, 404 and 405 are out of scope; exact `error.code` values are not specified, so only the error shape is asserted. Group precondition: **Prerequisite Test Data** PRE-1 (all key variants). Steps are automated as Playwright API tests (see `tests/group-04/`).
 
 ### 31-PAI-AUT-01 - Missing API key returns 401
 
@@ -531,9 +601,9 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Auth
 | Environment  | `https://qa.pomodocloud.com`                                   |
 | Precondition | The City Hive partner is configured for QA retailer A (PRE-1). |
 
-| #   | Steps                                                                 | Expected result |
-| --- | --------------------------------------------------------------------- | --------------- |
-| 1   | Send the GET request with header `X-Api-Key: invalid-key-0000000000`. | HTTP 401.       |
+| #   | Steps                                                                 | Expected result  |
+| --- | --------------------------------------------------------------------- | ---------------- |
+| 1   | Send the GET request with header `X-Api-Key: invalid-key-0000000000`. | HTTP 401 (Q-15). |
 
 ### 33-PAI-AUT-03 - Revoked API key returns 401
 
@@ -543,9 +613,9 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Auth
 | Environment  | `https://qa.pomodocloud.com`                                                |
 | Precondition | The key `API_KEY_REVOKED` was generated and then revoked in the UI (PRE-1). |
 
-| #   | Steps                                                                | Expected result |
-| --- | -------------------------------------------------------------------- | --------------- |
-| 1   | Send the GET request with the revoked key `API_KEY_REVOKED` (PRE-1). | HTTP 401.       |
+| #   | Steps                                                                | Expected result  |
+| --- | -------------------------------------------------------------------- | ---------------- |
+| 1   | Send the GET request with the revoked key `API_KEY_REVOKED` (PRE-1). | HTTP 401 (Q-15). |
 
 ### 34-PAI-AUT-04 - API key in the query string is not accepted
 
@@ -561,39 +631,39 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Auth
 
 ### 35-PAI-ACC-01 - Key whose location toggle is Disabled returns 403
 
-| Field        | Value                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------- |
-| Role         | API client using `API_KEY_PARTNER_DISABLED` from `.env`                                       |
-| Environment  | `https://qa.pomodocloud.com`                                                                  |
-| Precondition | The City Hive toggle of the QA location is Disabled and the key exists (PRE-1). Pending Q-15. |
+| Field        | Value                                                                           |
+| ------------ | ------------------------------------------------------------------------------- |
+| Role         | API client using `API_KEY_PARTNER_DISABLED` from `.env`                         |
+| Environment  | `https://qa.pomodocloud.com`                                                    |
+| Precondition | The City Hive toggle of the QA location is Disabled and the key exists (PRE-1). |
 
-| #   | Steps                                                         | Expected result                                                               |
-| --- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 1   | Send the GET request with `API_KEY_PARTNER_DISABLED` (PRE-1). | HTTP 403 with an error body (exact code and message to be confirmed in Q-15). |
+| #   | Steps                                                         | Expected result                                        |
+| --- | ------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Send the GET request with `API_KEY_PARTNER_DISABLED` (PRE-1). | HTTP 403 with an `{error:{code,message}}` body (Q-15). |
 
 ### 36-PAI-ACC-02 - Key without the Inventory endpoint enabled returns 403
 
-| Field        | Value                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------- |
-| Role         | API client using `API_KEY_ENDPOINT_DISABLED` from `.env`                                      |
-| Environment  | `https://qa.pomodocloud.com`                                                                  |
-| Precondition | The Inventory checkbox is unchecked for the partner and the key exists (PRE-1). Pending Q-15. |
+| Field        | Value                                                                           |
+| ------------ | ------------------------------------------------------------------------------- |
+| Role         | API client using `API_KEY_ENDPOINT_DISABLED` from `.env`                        |
+| Environment  | `https://qa.pomodocloud.com`                                                    |
+| Precondition | The Inventory checkbox is unchecked for the partner and the key exists (PRE-1). |
 
-| #   | Steps                                                          | Expected result                                            |
-| --- | -------------------------------------------------------------- | ---------------------------------------------------------- |
-| 1   | Send the GET request with `API_KEY_ENDPOINT_DISABLED` (PRE-1). | HTTP 403 (exact code and message to be confirmed in Q-15). |
+| #   | Steps                                                          | Expected result  |
+| --- | -------------------------------------------------------------- | ---------------- |
+| 1   | Send the GET request with `API_KEY_ENDPOINT_DISABLED` (PRE-1). | HTTP 403 (Q-15). |
 
 ### 37-PAI-ACC-03 - Partner globally disabled by Pomodo returns 403
 
-| Field        | Value                                                                             |
-| ------------ | --------------------------------------------------------------------------------- |
-| Role         | API client using `API_KEY_PARTNER_GLOBALLY_DISABLED` from `.env`                  |
-| Environment  | `https://qa.pomodocloud.com`                                                      |
-| Precondition | City Hive is disabled at platform level and the key exists (PRE-1). Pending Q-15. |
+| Field        | Value                                                               |
+| ------------ | ------------------------------------------------------------------- |
+| Role         | API client using `API_KEY_PARTNER_GLOBALLY_DISABLED` from `.env`    |
+| Environment  | `https://qa.pomodocloud.com`                                        |
+| Precondition | City Hive is disabled at platform level and the key exists (PRE-1). |
 
-| #   | Steps                                                                  | Expected result                                            |
-| --- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
-| 1   | Send the GET request with `API_KEY_PARTNER_GLOBALLY_DISABLED` (PRE-1). | HTTP 403 (exact code and message to be confirmed in Q-15). |
+| #   | Steps                                                                  | Expected result  |
+| --- | ---------------------------------------------------------------------- | ---------------- |
+| 1   | Send the GET request with `API_KEY_PARTNER_GLOBALLY_DISABLED` (PRE-1). | HTTP 403 (Q-15). |
 
 ### 38-PAI-ACC-04 - 403 message is generic and does not reveal the reason or partner name
 
@@ -601,11 +671,11 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Auth
 | ------------ | ------------------------------------------------------- |
 | Role         | API client using `API_KEY_PARTNER_DISABLED` from `.env` |
 | Environment  | `https://qa.pomodocloud.com`                            |
-| Precondition | Same as 35-PAI-ACC-01. Pending Q-15.                    |
+| Precondition | Same as 35-PAI-ACC-01.                                  |
 
-| #   | Steps                                                       | Expected result                                                                  |
-| --- | ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| 1   | Send the request of 35-PAI-ACC-01 and read `error.message`. | The message follows the wording agreed in Q-15 and does not contain "City Hive". |
+| #   | Steps                                                       | Expected result                                                                                |
+| --- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 1   | Send the request of 35-PAI-ACC-01 and read `error.message`. | HTTP 403 and the message uses generic partner wording: it does not contain "City Hive" (Q-15). |
 
 ### 39-PAI-SEC-01 - Response exposes no customer, payment or employee data
 
@@ -622,11 +692,11 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Auth
 
 ### 40-PAI-SEC-02 - A retailer key never returns another retailer's data
 
-| Field        | Value                                                                                                                                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Role         | API client using the QA retailer A key (`API_KEY_A` from `.env`)                                                                                                                                                                |
-| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                    |
-| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The product that exists only for QA retailer B exists (PRE-2). Assumption A-01: one key per retailer. |
+| Field        | Value                                                                                                                                                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | API client using the QA retailer A key (`API_KEY_A` from `.env`)                                                                                                                                                                                                                             |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                                                                                 |
+| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The product that exists only for QA retailer B exists (PRE-2). Assumption A-01: one key per partner per location; `API_KEY_A` belongs to location A of retailer A. |
 
 | #   | Steps                                                                           | Expected result                                    |
 | --- | ------------------------------------------------------------------------------- | -------------------------------------------------- |
@@ -644,23 +714,23 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Auth
 | #   | Steps                               | Expected result                                                                                                    |
 | --- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | 1   | Send the GET request without a key. | HTTP 401.                                                                                                          |
-| 2   | Read the JSON body.                 | The body has `error.code` and `error.message`, both non-empty strings (exact code values to be confirmed in Q-12). |
+| 2   | Read the JSON body.                 | The body has `error.code` and `error.message`, both non-empty strings (exact code values are not specified, Q-12). |
 
 ### 42-PAI-ERR-02 - Plain HTTP requests are rejected
 
-| Field        | Value                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Role         | API client using the QA retailer A key (`API_KEY_A` from `.env`)                                                                        |
-| Environment  | `https://qa.pomodocloud.com`                                                                                                            |
-| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). Pending Q-12. |
+| Field        | Value                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Role         | API client using the QA retailer A key (`API_KEY_A` from `.env`)                                                          |
+| Environment  | `https://qa.pomodocloud.com`                                                                                              |
+| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). |
 
-| #   | Steps                                                           | Expected result                                                                                       |
-| --- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 1   | Send the GET request to the `http://` address with `API_KEY_A`. | The data is not served over HTTP; the exact behaviour (redirect or error) is to be confirmed in Q-12. |
+| #   | Steps                                                           | Expected result                                                                                                           |
+| --- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Send the GET request to the `http://` address with `API_KEY_A`. | The data is not served over HTTP (no HTTP 200); a redirect or an error are both acceptable (Q-12 does not specify which). |
 
 ## Group 05 - End to end: key lifecycle and data freshness
 
-Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key management and Inventory data; open answer Q-09 (caching) and the test-data decision TD-01. Group precondition: Groups 01 to 04 pass. Each case starts from a clean City Hive panel and removes the partner again at the end. Assumption A-01: one retailer-level key covers all locations.
+Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key management and Inventory data; answer Q-09 (no response caching: a change is returned on the next pull) and the test-data decision TD-01. Group precondition: Groups 01 to 04 pass. Each case starts from a clean City Hive panel and removes the partner again at the end. Assumption A-01: one key per partner per location.
 
 ### 46-PAI-LIF-01 - A key generated in the UI authenticates against the inventory API
 
@@ -670,13 +740,13 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | Switch the toggle on and click **Generate Key**, then **Show**.                    | The panel shows Enabled and the full key is readable.                           |
-| 4   | Send `GET /api/v1/partners/inventory` with the shown key.                          | HTTP 200 with a body that has `count` and `products`.                           |
-| 5   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                        |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button. |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                 |
+| 3   | Click **API Status** so it reads **Enabled**, click **Generate Key**, then **Show**.                  | The panel shows Enabled and the full key is readable.  |
+| 4   | Send `GET /api/v1/partners/inventory` with the shown key.                                             | HTTP 200 with a body that has `count` and `products`.  |
+| 5   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                        |
 
 ### 47-PAI-LIF-02 - Regenerating a key invalidates the old key immediately
 
@@ -686,15 +756,15 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                                     | Expected result                                                                 |
-| --- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab.        | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.                   | A **City Hive** partner panel appears.                                          |
-| 3   | Switch the toggle on and click **Generate Key**, then **Show**.                           | The panel shows Enabled and the full key is readable.                           |
-| 4   | Note the key, click **Regenerate** and confirm, then click **Show** and note the new key. | The new key differs from the old key.                                           |
-| 5   | Send `GET /api/v1/partners/inventory` with the old key.                                   | HTTP 401.                                                                       |
-| 6   | Send `GET /api/v1/partners/inventory` with the new key.                                   | HTTP 200.                                                                       |
-| 7   | Click **Remove Partner** and confirm (restores the starting state).                       | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                        |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button. |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                 |
+| 3   | Click **API Status** so it reads **Enabled**, click **Generate Key**, then **Show**.                  | The panel shows Enabled and the full key is readable.  |
+| 4   | Note the key, click **Regenerate** and click **YES**, then click **Show** and note the new key.       | The new key differs from the old key.                  |
+| 5   | Send `GET /api/v1/partners/inventory` with the old key.                                               | HTTP 401.                                              |
+| 6   | Send `GET /api/v1/partners/inventory` with the new key.                                               | HTTP 200.                                              |
+| 7   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                        |
 
 ### 48-PAI-LIF-03 - Revoking a key makes it fail with 401
 
@@ -704,14 +774,14 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | Switch the toggle on and click **Generate Key**, then **Show**.                    | The panel shows Enabled and the full key is readable.                           |
-| 4   | Note the key, click **Revoke** and confirm.                                        | The key is removed from the panel.                                              |
-| 5   | Send `GET /api/v1/partners/inventory` with the revoked key.                        | HTTP 401.                                                                       |
-| 6   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                        |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button. |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                 |
+| 3   | Click **API Status** so it reads **Enabled**, click **Generate Key**, then **Show**.                  | The panel shows Enabled and the full key is readable.  |
+| 4   | Note the key, click **Revoke** and click **YES**.                                                     | The key is removed from the panel.                     |
+| 5   | Send `GET /api/v1/partners/inventory` with the revoked key.                                           | HTTP 401.                                              |
+| 6   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                        |
 
 ### 49-PAI-LIF-04 - Disabling the partner returns 403 and re-enabling restores access
 
@@ -721,17 +791,17 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | Switch the toggle on and click **Generate Key**, then **Show**.                    | The panel shows Enabled and the full key is readable.                           |
-| 4   | Send `GET /api/v1/partners/inventory` with the key.                                | HTTP 200.                                                                       |
-| 5   | Switch the toggle off.                                                             | The panel shows Disabled.                                                       |
-| 6   | Send `GET /api/v1/partners/inventory` with the key.                                | HTTP 403.                                                                       |
-| 7   | Switch the toggle on.                                                              | The panel shows Enabled.                                                        |
-| 8   | Send `GET /api/v1/partners/inventory` with the key.                                | HTTP 200.                                                                       |
-| 9   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                        |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button. |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                 |
+| 3   | Click **API Status** so it reads **Enabled**, click **Generate Key**, then **Show**.                  | The panel shows Enabled and the full key is readable.  |
+| 4   | Send `GET /api/v1/partners/inventory` with the key.                                                   | HTTP 200.                                              |
+| 5   | Click **API Status** so it reads **Disabled**.                                                        | The panel shows Disabled.                              |
+| 6   | Send `GET /api/v1/partners/inventory` with the key.                                                   | HTTP 403.                                              |
+| 7   | Click **API Status** so it reads **Enabled**.                                                         | The panel shows Enabled.                               |
+| 8   | Send `GET /api/v1/partners/inventory` with the key.                                                   | HTTP 200.                                              |
+| 9   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                        |
 
 ### 50-PAI-LIF-05 - Removing the partner invalidates its key
 
@@ -741,13 +811,13 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | Switch the toggle on and click **Generate Key**, then **Show**.                    | The panel shows Enabled and the full key is readable.                           |
-| 4   | Click **Remove Partner** and confirm.                                              | The City Hive panel is removed.                                                 |
-| 5   | Send `GET /api/v1/partners/inventory` with the removed partner's key.              | HTTP 401.                                                                       |
+| #   | Steps                                                                                                 | Expected result                                        |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button. |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                 |
+| 3   | Click **API Status** so it reads **Enabled**, click **Generate Key**, then **Show**.                  | The panel shows Enabled and the full key is readable.  |
+| 4   | Click **Remove Partner** and click **YES**.                                                           | The City Hive panel is removed.                        |
+| 5   | Send `GET /api/v1/partners/inventory` with the removed partner's key.                                 | HTTP 401.                                              |
 
 ### 51-PAI-LIF-06 - Key shown in API Info (Non-Tech User) equals the key in Tech User Config
 
@@ -757,15 +827,15 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. A Non-Tech User exists (PRE-0). |
 
-| #   | Steps                                                                                                               | Expected result                                                                 |
-| --- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab.                                  | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.                                             | A **City Hive** partner panel appears.                                          |
-| 3   | Switch the toggle on and click **Generate Key**, then **Show**.                                                     | The panel shows Enabled and the full key is readable.                           |
-| 4   | In a second session log in as the Non-Tech User, open **Company Details → Web Info → API Info** and click **Show**. | The Non-Tech User sees a key.                                                   |
-| 5   | Compare both keys.                                                                                                  | The keys are identical.                                                         |
-| 6   | Send `GET /api/v1/partners/inventory` with the Non-Tech User key.                                                   | HTTP 200.                                                                       |
-| 7   | Click **Remove Partner** and confirm (restores the starting state).                                                 | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                                               | Expected result                                        |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab.                               | The **API** tab opens with the **Add Partner** button. |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                                                  | A **City Hive** partner panel appears.                 |
+| 3   | Click **API Status** so it reads **Enabled**, click **Generate Key**, then **Show**.                                                | The panel shows Enabled and the full key is readable.  |
+| 4   | In a second session log in as the Non-Tech User, open **Configuration → Company Details → Web Info → API Info** and click **Show**. | The Non-Tech User sees a key.                          |
+| 5   | Compare both keys.                                                                                                                  | The keys are identical.                                |
+| 6   | Send `GET /api/v1/partners/inventory` with the Non-Tech User key.                                                                   | HTTP 200.                                              |
+| 7   | Click **Remove Partner** and click **YES** (restores the starting state).                                                           | The City Hive panel is removed.                        |
 
 ### 52-PAI-LIF-07 - Last used is updated after a successful API call
 
@@ -775,51 +845,51 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key 
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                              | Expected result                                                                 |
-| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User and open **Tech User Config**, then click the **API** tab. | The **API** tab opens with the partner dropdown and the **Add Partner** button. |
-| 2   | Select **City Hive** in the partner dropdown and click **Add Partner**.            | A **City Hive** partner panel appears.                                          |
-| 3   | Switch the toggle on and click **Generate Key**, then **Show**.                    | The panel shows Enabled and the full key is readable.                           |
-| 4   | Read **Last used** in the panel.                                                   | It is empty or shows "never".                                                   |
-| 5   | Send `GET /api/v1/partners/inventory` with the key.                                | HTTP 200.                                                                       |
-| 6   | Reload the page, open the **API** tab and read **Last used**.                      | It now shows a recent date and time.                                            |
-| 7   | Click **Remove Partner** and confirm (restores the starting state).                | The City Hive panel is removed.                                                 |
+| #   | Steps                                                                                                 | Expected result                                        |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button. |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                 |
+| 3   | Click **API Status** so it reads **Enabled**, click **Generate Key**, then **Show**.                  | The panel shows Enabled and the full key is readable.  |
+| 4   | Read **Last Used** in the key table.                                                                  | It reads **Never**.                                    |
+| 5   | Send `GET /api/v1/partners/inventory` with the key.                                                   | HTTP 200.                                              |
+| 6   | Reload the page, open the **API** tab and read **Last Used**.                                         | It now shows a recent date and time.                   |
+| 7   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                        |
 
 ### 53-PAI-FRS-01 - Quantity change is returned on the next pull
 
-| Field        | Value                                                                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Role         | Tech User (QA alias `TECH_SUPPORT`), then API client using the generated key                                                                                                            |
-| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                            |
-| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The QA shared product exists (PRE-2). Pending Q-09 and TD-01. |
+| Field        | Value                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`), then API client using the generated key                                                                                    |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                    |
+| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The QA shared product exists (PRE-2). |
 
-| #   | Steps                                                                                       | Expected result                  |
-| --- | ------------------------------------------------------------------------------------------- | -------------------------------- |
-| 1   | Send the GET request with `API_KEY_A` and note `quantity_on_hand` of the QA shared product. | HTTP 200 and the value is noted. |
-| 2   | In the application change the quantity on hand of that product.                             | The new quantity is saved.       |
-| 3   | Send the GET request again (after the cache time confirmed in Q-09).                        | The new quantity is returned.    |
+| #   | Steps                                                                                             | Expected result                  |
+| --- | ------------------------------------------------------------------------------------------------- | -------------------------------- |
+| 1   | Send the GET request with `API_KEY_A` and note `quantity_on_hand` of the QA shared product.       | HTTP 200 and the value is noted. |
+| 2   | In Inventory > Products > (product) > Basic Details change Qty On Hand and click Save & Continue. | The new quantity is saved.       |
+| 3   | Send the GET request again (next pull; no cache, Q-09).                                           | The new quantity is returned.    |
 
 ### 54-PAI-FRS-02 - Price level price change is returned on the next pull
 
-| Field        | Value                                                                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Role         | Tech User (QA alias `TECH_SUPPORT`), then API client using the generated key                                                                                                            |
-| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                            |
-| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The QA shared product exists (PRE-2). Pending Q-09 and TD-01. |
+| Field        | Value                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`), then API client using the generated key                                                                                    |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                    |
+| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The QA shared product exists (PRE-2). |
 
 | #   | Steps                                                                                                 | Expected result                                      |
 | --- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | 1   | Send the GET request with `API_KEY_A` and note the price of one price level of the QA shared product. | HTTP 200 and the price is noted.                     |
-| 2   | In the application change that price level price.                                                     | The new price is saved.                              |
-| 3   | Send the GET request again (after the cache time confirmed in Q-09).                                  | The new price is returned for that `price_level_id`. |
+| 2   | In Inventory > Products > (product) > Pricing open that price level, enter a new price and save.      | The new price is saved.                              |
+| 3   | Send the GET request again (next pull; no cache, Q-09).                                               | The new price is returned for that `price_level_id`. |
 
 ### 55-PAI-FRS-03 - Sale start/end price is reflected on the next pull
 
-| Field        | Value                                                                                                                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Role         | Tech User (QA alias `TECH_SUPPORT`), then API client using the generated key                                                                                                                                                                 |
-| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                                 |
-| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The QA shared product exists (PRE-2). Pending Q-09 and TD-01 (how sales appear in the response is not documented). |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`), then API client using the generated key                                                                                                                                                                                                                                                          |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                                                                                                                          |
+| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The QA shared product exists (PRE-2). How sales appear in the response is not documented. Scheduling a sale needs Inventory > Buy Down/Price Changes, which is not activated on QA retailer A (2026-12-03). |
 
 | #   | Steps                                                                      | Expected result                |
 | --- | -------------------------------------------------------------------------- | ------------------------------ |
@@ -829,29 +899,29 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key 
 
 ### 56-PAI-FRS-04 - quantity_available equals on-hand minus committed quantity
 
-| Field        | Value                                                                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Role         | Tech User (QA alias `TECH_SUPPORT`), then API client using the generated key                                                                                                   |
-| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                   |
-| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The QA shared product exists (PRE-2). Pending TD-01. |
+| Field        | Value                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Role         | Tech User (QA alias `TECH_SUPPORT`), then API client using the generated key                                                                                                               |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                               |
+| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The QA committed product exists (PRE-2, `COMMITTED_PRODUCT_ID`). |
 
-| #   | Steps                                                                                                     | Expected result                                         |
-| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| 1   | In the application set the quantity on hand to 20 and create a commitment of 5 for the QA shared product. | Both values are saved.                                  |
-| 2   | Send the GET request with `API_KEY_A`.                                                                    | HTTP 200.                                               |
-| 3   | Read `quantity_on_hand` and `quantity_available` of the product.                                          | `quantity_available` equals `quantity_on_hand` minus 5. |
+| #   | Steps                                                                                                                         | Expected result                                                                            |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 1   | In Inventory > Products set Qty On Hand of the QA committed product to 20, save, and note Qty Committed on the Inventory tab. | Qty On Hand 20 is saved; Qty Committed is above 0.                                         |
+| 2   | Send the GET request with `API_KEY_A`.                                                                                        | HTTP 200.                                                                                  |
+| 3   | Read `quantity_on_hand` and `quantity_available` of the product.                                                              | `quantity_on_hand` is 20 and `quantity_available` equals 20 minus the noted Qty Committed. |
 
 ## Group 06 - Performance and rate limit (k6)
 
-Source: `City Hive Integration - Inventory API Requirements.docx`, sections Performance and Rate limiting; City Hive pulls every 15 minutes (Q-13). CPU and bandwidth thresholds remain open in Q-14. Group precondition: **Prerequisite Test Data** PRE-1 and PRE-2. Steps are run with k6 (see `k6/`). CPU and bandwidth of the Azure resources are read in Azure Monitor.
+Source: `City Hive Integration - Inventory API Requirements.docx`, sections Performance and Rate limiting; City Hive pulls every 15 minutes (Q-13). Q-14 is resolved with industry-standard k6 thresholds for the load runs (60, 61): `http_req_duration` `p(95)<2000` and `p(99)<5000` ms, `http_req_failed` `rate<0.01`, `checks` `rate>0.99`. No numeric CPU or bandwidth limit was given; Azure Monitor values are recorded for the cost estimate. Group precondition: **Prerequisite Test Data** PRE-1 and PRE-2. Steps are run with k6 (see `k6/`). CPU and bandwidth of the Azure resources are read in Azure Monitor.
 
 ### 57-PAI-PRF-01 - Single store with about 5,000 products responds in under 5 seconds
 
-| Field        | Value                                                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Role         | API client using `API_KEY_5000` from `.env`                                                                            |
-| Environment  | `https://qa.pomodocloud.com`                                                                                           |
-| Precondition | The QA store with about 5,000 products exists (PRE-2). Pending Q-09 (cached repeats can hide the real time) and TD-01. |
+| Field        | Value                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Role         | API client using `API_KEY_5000` from `.env`                                                                         |
+| Environment  | `https://qa.pomodocloud.com`                                                                                        |
+| Precondition | The QA store with about 5,000 products exists (PRE-2). No response cache (Q-09), so every pull shows the real time. |
 
 | #   | Steps                                                                       | Expected result                                       |
 | --- | --------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -860,11 +930,11 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Perf
 
 ### 58-PAI-PRF-02 - Compressed 5,000-product payload stays under 1 MB
 
-| Field        | Value                                                                 |
-| ------------ | --------------------------------------------------------------------- |
-| Role         | API client using `API_KEY_5000` from `.env`                           |
-| Environment  | `https://qa.pomodocloud.com`                                          |
-| Precondition | The QA store with about 5,000 products exists (PRE-2). Pending TD-01. |
+| Field        | Value                                                  |
+| ------------ | ------------------------------------------------------ |
+| Role         | API client using `API_KEY_5000` from `.env`            |
+| Environment  | `https://qa.pomodocloud.com`                           |
+| Precondition | The QA store with about 5,000 products exists (PRE-2). |
 
 | #   | Steps                                                                                            | Expected result                                                                                                                                                  |
 | --- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -886,30 +956,30 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Perf
 
 ### 60-PAI-PRF-04 - 50 stores pulling at the same time stay within the response-time targets
 
-| Field        | Value                                                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Role         | API clients using the keys in `API_KEYS`                                                                                                 |
-| Environment  | `https://qa.pomodocloud.com`                                                                                                             |
-| Precondition | 50 QA stores with keys exist (`API_KEYS`, PRE-2). City Hive pulls every 15 minutes; CPU/bandwidth thresholds are pending Q-14 and TD-01. |
+| Field        | Value                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| Role         | API clients using the keys in `API_KEYS`                                                                  |
+| Environment  | `https://qa.pomodocloud.com`                                                                              |
+| Precondition | 50 QA stores with keys exist (`API_KEYS`, PRE-2). City Hive pulls every 15 minutes; thresholds from Q-14. |
 
-| #   | Steps                                                                          | Expected result                                               |
-| --- | ------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| 1   | Run `k6/group-06/60-PAI-PRF-04.js` with 50 stores (one key each, `STORES=50`). | All 50 pulls are sent.                                        |
-| 2   | Read the p95 response time and the error rate.                                 | p95 is under 5 seconds and the error rate is under 1 percent. |
-| 3   | Read CPU and bandwidth of the Azure resources in Azure Monitor.                | Values stay under the thresholds confirmed in Q-14.           |
+| #   | Steps                                                                          | Expected result                                                                                                                       |
+| --- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Run `k6/group-06/60-PAI-PRF-04.js` with 50 stores (one key each, `STORES=50`). | All 50 pulls are sent.                                                                                                                |
+| 2   | Read the k6 thresholds of the run.                                             | p95 is under 2 seconds, p99 under 5 seconds, the failed-request rate under 1 percent and the check pass rate above 99 percent (Q-14). |
+| 3   | Read CPU and bandwidth of the Azure resources in Azure Monitor.                | The values are recorded for the cost estimate (Q-14 sets no numeric CPU or bandwidth limit).                                          |
 
 ### 61-PAI-PRF-05 - Scaling run at 10, 50 and 100 stores
 
-| Field        | Value                                                                      |
-| ------------ | -------------------------------------------------------------------------- |
-| Role         | API clients using the keys in `API_KEYS`                                   |
-| Environment  | `https://qa.pomodocloud.com`                                               |
-| Precondition | 100 QA stores with keys exist (`API_KEYS`, PRE-2). Pending Q-14 and TD-01. |
+| Field        | Value                                                                    |
+| ------------ | ------------------------------------------------------------------------ |
+| Role         | API clients using the keys in `API_KEYS`                                 |
+| Environment  | `https://qa.pomodocloud.com`                                             |
+| Precondition | 100 QA stores with keys exist (`API_KEYS`, PRE-2). Thresholds from Q-14. |
 
-| #   | Steps                                                                            | Expected result                                                                                                 |
-| --- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 1   | Run `k6/group-06/61-PAI-PRF-05.js` three times with `STORES=10`, `50` and `100`. | All three runs complete.                                                                                        |
-| 2   | Compare p95 and error rate of the three runs.                                    | p95 stays under 5 seconds and the error rate under 1 percent in each run; the trend shows no sharp degradation. |
+| #   | Steps                                                                            | Expected result                                                                                                                                                                             |
+| --- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Run `k6/group-06/61-PAI-PRF-05.js` three times with `STORES=10`, `50` and `100`. | All three runs complete.                                                                                                                                                                    |
+| 2   | Compare p95 and error rate of the three runs.                                    | Each run meets the Q-14 thresholds (p95 under 2 seconds, p99 under 5 seconds, failed-request rate under 1 percent, check pass rate above 99 percent); the trend shows no sharp degradation. |
 
 ### 62-PAI-PRF-06 - Smoke: the endpoint answers quickly under minimal load
 
@@ -926,9 +996,10 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Perf
 
 ## Out of scope (not test cases)
 
-These items were in the original requirements but were descoped by the answers in the queries file. They have no `###` heading, so they do not affect case serials and are not automated.
+These items were in the original requirements but were descoped by the answers in `requirements/Queries_and_Answers.md`. They have no `###` heading, so they do not affect case serials and are not automated.
 
 | Ref   | Item                                    | Reason                                                        |
 | ----- | --------------------------------------- | ------------------------------------------------------------- |
 | OOS-1 | Products to send: "Only checked" filter | Q-05 and Q-06: no filtering; all products are always returned |
 | OOS-2 | Online Products tab "City Hive" column  | Q-06: not part of this phase                                  |
+| OOS-3 | HTTP 400, 404 and 405 error responses   | Q-12: not needed for now                                      |
