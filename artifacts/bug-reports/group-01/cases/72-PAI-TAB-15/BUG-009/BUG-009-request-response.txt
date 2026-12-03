@@ -1,0 +1,14 @@
+Source  : Partner API documentation (Swagger UI 5.17.14) at https://qa.pomodocloud.com/swagger/ui/index, specification /swagger/docs/v1
+Operation: GET /api/v1/partners/inventory, Responses > Response content type options:
+           application/json, text/json, application/xml, text/xml
+
+Request 1: GET https://qa.pomodocloud.com/api/v1/partners/inventory
+           Headers: X-Api-Key: <API_KEY_A of QA retailer A; value withheld>, Accept: application/xml
+Response : 200, Content-Type: application/json; charset=utf-8
+           Body starts: {"count":5834,"products":[{"id":"188961","item_code":"522672 ...
+
+Request 2: same, Accept: text/xml
+Response : 200, Content-Type: application/json; charset=utf-8
+           Body starts: {"count":5834,"products":[{"id":"188961","item_code":"522672 ...
+
+Sent at  : 2026-12-03 ~16:05 UTC

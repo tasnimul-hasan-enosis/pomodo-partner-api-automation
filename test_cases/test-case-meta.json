@@ -253,13 +253,6 @@
       "requirement": "Errors table (403); Q-15",
       "blockedBy": []
     },
-    "37-PAI-ACC-03": {
-      "legacyId": "TC-API-024",
-      "layer": "API",
-      "priority": "P2",
-      "requirement": "Errors table (403); Q-15",
-      "blockedBy": []
-    },
     "38-PAI-ACC-04": {
       "legacyId": "TC-API-025",
       "layer": "API",
@@ -443,6 +436,48 @@
       "layer": "UI",
       "priority": "P3",
       "requirement": "Tech User Config > API tab > Partner API documentation link",
+      "blockedBy": []
+    },
+    "68-PAI-TAB-11": {
+      "layer": "UI",
+      "priority": "P2",
+      "requirement": "PC-3689 Add Partner popup: Partner Name field (maxlength 100)",
+      "blockedBy": []
+    },
+    "69-PAI-TAB-12": {
+      "layer": "UI",
+      "priority": "P2",
+      "requirement": "PC-3689 Add Partner popup: Partner Name characters",
+      "blockedBy": []
+    },
+    "70-PAI-TAB-13": {
+      "layer": "UI",
+      "priority": "P2",
+      "requirement": "PC-3689 Add Partner popup: Partner Name markup (security)",
+      "blockedBy": []
+    },
+    "71-PAI-TAB-14": {
+      "layer": "UI",
+      "priority": "P3",
+      "requirement": "PC-3689 partner list: display order",
+      "blockedBy": []
+    },
+    "72-PAI-TAB-15": {
+      "layer": "UI",
+      "priority": "P3",
+      "requirement": "Partner API documentation (Swagger UI): endpoint, X-Api-Key, responses, models",
+      "blockedBy": []
+    },
+    "73-PAI-TAB-16": {
+      "layer": "UI",
+      "priority": "P3",
+      "requirement": "Partner API documentation (Swagger UI): Authorize dialog",
+      "blockedBy": []
+    },
+    "74-PAI-TAB-17": {
+      "layer": "UI",
+      "priority": "P3",
+      "requirement": "Partner API documentation (Swagger UI): Try it out",
       "blockedBy": []
     }
   }

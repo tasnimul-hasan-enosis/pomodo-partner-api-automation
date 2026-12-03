@@ -29,6 +29,8 @@ type Fixtures = {
   freshApiTab: ApiTab;
   /** A new, clean City Hive panel (Enabled off, no key); removed after the test. */
   freshPartner: PartnerPanel;
+  /** Names of extra partners a test adds; after the test the API tab is reloaded (old messages gone) and each is removed. */
+  tempPartners: string[];
   /** Inventory > Products > product page on the Tech User's page; every change made through it is undone after the test. */
   productUi: ProductDetailsPage;
   /** Typed client of the Partner API; attaches the request/response evidence to a failed test. */
@@ -137,6 +139,14 @@ export const test = base.extend<Fixtures>({
   freshPartner: async ({ freshApiTab }, use) => {
     const panel = await freshApiTab.addPartner(env.partnerName);
     await use(panel);
+  },
+
+  tempPartners: async ({ techUi }, use) => {
+    const names: string[] = [];
+    await use(names);
+    if (!names.length) return;
+    const apiTab = await techUi.reloadApiTab();
+    for (const name of names) await apiTab.removePartnerIfPresent(name).catch(() => undefined);
   },
 
   productUi: async ({ techPage }, use) => {

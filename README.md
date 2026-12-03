@@ -1,13 +1,13 @@
 # Pomodo Partner API: automation suite
 
-Automation for the **City Hive integration, Inventory API** (`GET /api/v1/partners/inventory`) and its two admin screens. 60 test cases, automated with **Playwright** (UI, API and end-to-end) and **k6** (performance).
+Automation for the **City Hive integration, Inventory API** (`GET /api/v1/partners/inventory`) and its two admin screens, plus the Partner API documentation page (Swagger UI). **70 test cases**, automated with **Playwright** (UI, API and end-to-end) and **k6** (performance).
 
 > New here? Read [`test-management/WORKFLOW.md`](test-management/WORKFLOW.md) first. It explains the structure, the ID rule, the roles and what to do in each situation. When a query is answered, follow [`test-management/query-answers-guide.md`](test-management/query-answers-guide.md).
 
 | Layer       | Cases | Tool                              | Where                              |
 | ----------- | ----- | --------------------------------- | ---------------------------------- |
-| UI          | 15    | Playwright (Chromium)             | `tests/group-01`, `tests/group-02` |
-| API         | 28    | Playwright request (no browser)   | `tests/group-03`, `tests/group-04` |
+| UI          | 26    | Playwright (Chromium)             | `tests/group-01`, `tests/group-02` |
+| API         | 27    | Playwright request (no browser)   | `tests/group-03`, `tests/group-04` |
 | End to end  | 11    | Playwright (UI action, API check) | `tests/group-05`                   |
 | Performance | 6     | k6                                | `k6/group-06`                      |
 
@@ -24,9 +24,10 @@ artifacts/        run output and records (traceability matrix, group records, re
 ## How it works
 
 - `test_cases/Test-Cases.md` is the single source of truth. Every spec builds its title from it with `tc('<case-id>')`.
-- Each case has blockers: a feature (`FEAT-API`, `FEAT-UI`), open queries (`Q-xx`) and test-data decisions (`TD-xx`). They are listed in `test_cases/blockers.json`. A case runs only when all its blockers are `resolved`; otherwise it is **skipped with the reason**. **As of 2026-12-03 no case is blocked**; cases whose `.env` test data is still empty stop with a setup error or skip with the variable name.
+- Each case has blockers: a feature (`FEAT-API`, `FEAT-UI`), open queries (`Q-xx`) and test-data decisions (`TD-xx`). They are listed in `test_cases/blockers.json`. A case runs only when all its blockers are `resolved`; otherwise it is **skipped with the reason**. **As of 2026-12-03 no case is blocked**; cases whose `.env` test data is still empty stop with a setup error or skip with the variable name (today 55 and 63).
 - A failed test writes a **draft** bug report with evidence (UI: screenshot, video, trace; API: the exact request and response with the key hidden; k6: the failed thresholds). A person classifies the draft (app bug, test problem, environment, data) before posting to Jira by hand.
-- `npm run sync` rebuilds `artifacts/traceability-matrix.md` (status, automation and last result of every case). It never edits `Test-Cases.md`.
+- Case IDs run 01-74. 37-PAI-ACC-03 was removed on 2026-12-03 (there is no platform-level partner disable); its ID is retired (OOS-4) and never reused.
+- `npm run sync` rebuilds `artifacts/traceability-matrix.md` (status, automation and last result of every case). It keeps the hand-maintained **Master Test Case Execution Matrix** below the marker `<!-- manual-section: kept by npm run sync -->`. It never edits `Test-Cases.md`.
 
 ## Quick start
 
@@ -47,6 +48,52 @@ npm run report                       # open the Playwright HTML report
 
 Quality gates: `npm run lint` (includes the JSDoc rule), `npm run format:check`, `npm run typecheck`, `npm test` (framework unit tests).
 
+## Environment variables (`.env`)
+
+Copy `.env.example` to `.env` and fill it in. Values are secrets or QA test data: never print them, paste them into reports, or commit `.env`. Read only by `src/config/env.ts` (Playwright) and `k6/lib/config.js` (k6).
+
+| Group                     | Variables                                                                                                                                                                                               | Used by                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Application               | `BASE_URL`, `API_BASE_URL`, `LOGIN_PATH`, `TECH_CONFIG_PATH`, `COMPANY_DETAILS_PATH`                                                                                                                    | all                                           |
+| QA users                  | `TECH_SUPPORT_USER` (retailer A), `NON_TECH_USER`, `TECH_SUPPORT_B_USER` (retailer B), `QA_LOGIN_PASSWORD` (shared)                                                                                     | login setup, `scripts/provision-test-keys.ts` |
+| Partner                   | `PARTNER_NAME` (City Hive), `INVENTORY_CACHE_TTL_SECONDS` (Q-09)                                                                                                                                        | UI, E2E                                       |
+| API keys (PRE-1)          | `API_KEY_A`, `API_KEY_B`, `API_KEY_LOCATION_B`, `API_KEY_REVOKED`, `API_KEY_PARTNER_DISABLED`, `API_KEY_ENDPOINT_DISABLED`, `API_KEY_RATE_LIMIT`                                                        | API cases, 74                                 |
+| Product IDs (PRE-2)       | `NO_TAX_PRODUCT_ID`, `FLAT_TAX_PRODUCT_ID`, `INACTIVE_PRODUCT_ID`, `NON_POSITIVE_QTY_PRODUCT_ID`, `SHARED_PRODUCT_ID`, `COMMITTED_PRODUCT_ID`, `RETAILER_B_ONLY_PRODUCT_ID`, `EXPECTED_PRICE_LEVEL_IDS` | API and E2E cases                             |
+| Second location (case 63) | `LOCATION_PRICE_LEVEL_ID`, `LOCATION_A_PRICE`, `LOCATION_B_PRICE`                                                                                                                                       | 63 (empty: retailer A has one location)       |
+| k6                        | `API_KEY_5000` (57, 58), `API_KEYS` (comma-separated, one per simulated store; 60, 61); optional `STORES`, `SPREAD_SECONDS`                                                                             | k6                                            |
+
+`npx tsx scripts/provision-test-keys.ts <steps>` creates the PRE-1 keys in the UI and writes them into `.env` without printing them (steps: `city-hive`, `extras`, `retailer-b`, `remove-extras`).
+
+## Phased execution (retailer A is also the UI retailer)
+
+UI/E2E cases that remove City Hive revoke `API_KEY_A`, and 65-PAI-TAB-09 needs a location with no partner, so a full run goes in phases. Keep at least a minute between phases that call the API with `API_KEY_A` (60 requests per minute per key). Optional: set `PW_BLOB=<phase>` (plus `PWTEST_BLOB_DO_NOT_REMOVE=1`) on each Playwright phase, then merge them into one report.
+
+```bash
+# R1: API cases (groups 03, 04)
+PW_BLOB=r1 PWTEST_BLOB_DO_NOT_REMOVE=1 npx playwright test --project=api
+
+# R2: UI cases that keep City Hive, the new group 01 cases and the product E2E cases
+PW_BLOB=r2 PWTEST_BLOB_DO_NOT_REMOVE=1 npx playwright test --project=chromium   01-PAI-TAB-01 12-PAI 13-PAI 14-PAI 15-PAI 66-PAI 67-PAI 68-PAI 69-PAI 70-PAI 71-PAI 72-PAI 73-PAI 74-PAI 53-PAI 54-PAI 55-PAI 56-PAI
+
+# R3: k6 (needs the k6 binary); 61 also with STORES=10 and STORES=50
+npm run test:perf
+
+# R4: remove the dedicated partners, then the cases that add/remove City Hive
+npx tsx scripts/provision-test-keys.ts remove-extras
+PW_BLOB=r4 PWTEST_BLOB_DO_NOT_REMOVE=1 npx playwright test --project=chromium   02-PAI 03-PAI 04-PAI 05-PAI 06-PAI 07-PAI 08-PAI 09-PAI 10-PAI 11-PAI 64-PAI 65-PAI PAI-LIF-
+
+# Afterwards: restore the keys of retailer A, then merge the reports
+npx tsx scripts/provision-test-keys.ts city-hive extras
+npx playwright merge-reports -c playwright.config.ts artifacts/test-results/blob
+npm run bugs:k6 && npm run sync
+```
+
+If login setup fails but the sessions in `.auth/` are still valid, `--no-deps` skips the setup project.
+
+## k6 thresholds (Q-14)
+
+Every k6 script uses the same thresholds (`k6/lib/config.js`), tagged per case: `http_req_duration` `p(95)<2000` and `p(99)<5000` (ms), `http_req_failed` `rate<0.01` (under 1% failed requests), `checks` `rate>0.99`. A failed threshold fails the script; `npm run bugs:k6` drafts a bug report from it.
+
 ## Rules worth knowing
 
 1. **Never renumber or reuse a case ID.** New cases take the next free serial and need an entry in `test-case-meta.json`.
@@ -65,8 +112,10 @@ Quality gates: `npm run lint` (includes the JSDoc rule), `npm run format:check`,
 - **A-05** The API host defaults to the QA site; set `API_BASE_URL` if it lives elsewhere.
 - **A-06** The merchant in the requirements is the Non-Tech User (confirmed in `requirements/Queries_and_Answers.md`); only the `NON_TECH` alias name is a guess (see `test-management/qa-users.md`).
 
-## What has been verified, and what has not
+## Current status (2026-12-03)
 
-- **Verified:** typecheck, lint, formatting, 10 unit tests; all 53 Playwright cases skip correctly while blocked; the 27 API specs ran against a mock API (case 63, the 28th API case, was added after this verification) (the 23 healthy cases passed and the 4 deliberately seeded defects were caught, with draft reports showing the request and response); the group runner; the traceability matrix; all 6 k6 scripts ran with a real k6 binary against a mock API (they pass on a healthy server, and script 58 fails on purpose when the server sends no `Content-Length`); the video converter.
-- **Not verified:** the Playwright UI and E2E specs against the real UI (it does not exist yet; every UI locator is provisional and marked `TODO(MCP)`), the browser failure capture (screenshot, video, trace) with a real browser, the CI workflow, and any run against the real QA API.
+- **Static checks:** typecheck, lint (with JSDoc), formatting and 12 framework unit tests pass.
+- **Last results (70 cases):** 63 passed, 5 failed (application: 29 BUG-006, 60 and 61 BUG-007, 70 BUG-008, 72 BUG-009), 2 skipped (55: Buy Down/Price Changes module not activated; 63: retailer A has no second location). Cases 01-67 come from the full phased run of 14:36-14:50 UTC, cases 68-74 from a run of only those cases at ~16:16 UTC.
+- Case by case: [artifacts/traceability-matrix.md](artifacts/traceability-matrix.md#master-test-case-execution-matrix); runs: [artifacts/execution-log.md](artifacts/execution-log.md); bugs: [artifacts/bug-reports/INDEX.md](artifacts/bug-reports/INDEX.md).
+- UI locators were observed on QA; the documentation page object is `src/pages/SwaggerDocsPage.ts`.
 - **k6 note:** the summary helper imports a text formatter from `https://jslib.k6.io`; the run needs internet access to that host.

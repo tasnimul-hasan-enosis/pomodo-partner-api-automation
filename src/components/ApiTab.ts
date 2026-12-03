@@ -22,6 +22,8 @@ export class ApiTab {
   readonly emptyState: Locator;
   /** Every partner panel in the tab. */
   readonly panels: Locator;
+  /** The partner name shown in each panel header, in display order (sorted by name, case-insensitive; observed 2026-12-03). */
+  readonly partnerNames: Locator;
   /** The Add Partner popup. */
   readonly addPartnerDialog: AddPartnerDialog;
   /** The success and error messages. */
@@ -40,6 +42,7 @@ export class ApiTab {
     this.docsLink = this.root.getByRole('link', { name: 'View the Partner API documentation' });
     this.emptyState = this.root.getByText('No partners have been added for this location yet.');
     this.panels = this.root.locator('.api-partner-panel');
+    this.partnerNames = this.panels.locator('.panel-title [data-bind="text: PartnerName"]');
     this.addPartnerDialog = new AddPartnerDialog(page);
     this.toast = new Toast(page);
   }

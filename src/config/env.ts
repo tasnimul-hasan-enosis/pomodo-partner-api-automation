@@ -73,7 +73,6 @@ export const env = {
     revoked: get('API_KEY_REVOKED'),
     partnerDisabled: get('API_KEY_PARTNER_DISABLED'),
     endpointDisabled: get('API_KEY_ENDPOINT_DISABLED'),
-    partnerGloballyDisabled: get('API_KEY_PARTNER_GLOBALLY_DISABLED'),
   },
   /** IDs of prerequisite products (Test-Cases.md, PRE-2). Empty until test data exists (TD-01). */
   products: {

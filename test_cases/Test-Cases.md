@@ -24,16 +24,15 @@ Role: Super User / Tech User.
 
 Tech User generates the keys in Tech User Config > API and stores them in `.env`; `npx tsx scripts/provision-test-keys.ts <step>` does this without showing the keys (steps `city-hive`, `extras`, `retailer-b`, `remove-extras`). Retailer A is also the QA UI retailer, so the keys of `city-hive` must be created again after the UI cases that remove City Hive, and the dedicated partners of `extras` must be removed before 65-PAI-TAB-09 (it needs a location with no partner) and created again afterwards. The API cases (Groups 03 and 04) make about 30 calls with `API_KEY_A`; the limit is 60 requests per minute, so do not run them twice within one minute.
 
-| Key                                 | How to create                                                                                                   | Used by        |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------- |
-| `API_KEY_A`                         | City Hive added, Enabled, Inventory checked, key generated (retailer A, location A)                             | most API cases |
-| `API_KEY_B`                         | The same for retailer B                                                                                         | 40             |
-| `API_KEY_LOCATION_B`                | City Hive added, Enabled, Inventory checked, key generated for a second location of retailer A                  | 63             |
-| `API_KEY_RATE_LIMIT`                | Dedicated partner `Partner Rate Limit QA` on retailer A (Enabled, Inventory), used only by the rate-limit burst | 59             |
-| `API_KEY_REVOKED`                   | Generate a key, copy it, then **Revoke** it                                                                     | 33             |
-| `API_KEY_PARTNER_DISABLED`          | Dedicated partner `Partner Disabled QA` on retailer A: key generated, then API Status switched to Disabled      | 35, 38         |
-| `API_KEY_ENDPOINT_DISABLED`         | Dedicated partner `Partner No Inventory QA` on retailer A: Enabled, key generated, then Inventory unchecked     | 36             |
-| `API_KEY_PARTNER_GLOBALLY_DISABLED` | Key of a partner that Pomodo disables at platform level (needs support access)                                  | 37             |
+| Key                         | How to create                                                                                                   | Used by        |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------- |
+| `API_KEY_A`                 | City Hive added, Enabled, Inventory checked, key generated (retailer A, location A)                             | most API cases |
+| `API_KEY_B`                 | The same for retailer B                                                                                         | 40             |
+| `API_KEY_LOCATION_B`        | City Hive added, Enabled, Inventory checked, key generated for a second location of retailer A                  | 63             |
+| `API_KEY_RATE_LIMIT`        | Dedicated partner `Partner Rate Limit QA` on retailer A (Enabled, Inventory), used only by the rate-limit burst | 59             |
+| `API_KEY_REVOKED`           | Generate a key, copy it, then **Revoke** it                                                                     | 33             |
+| `API_KEY_PARTNER_DISABLED`  | Dedicated partner `Partner Disabled QA` on retailer A: key generated, then API Status switched to Disabled      | 35, 38         |
+| `API_KEY_ENDPOINT_DISABLED` | Dedicated partner `Partner No Inventory QA` on retailer A: Enabled, key generated, then Inventory unchecked     | 36             |
 
 #### PRE-2 Products and stores
 
@@ -285,6 +284,121 @@ Live implementation (re-explored on QA on 2026-12-03 after the 404 fix): the scr
 | --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **View the Partner API documentation** link.                |
 | 2   | Click **View the Partner API documentation**.                                                         | A new browser tab opens the Swagger UI page **Pomodo Partner API** at `/swagger/ui/index`. |
+
+### 68-PAI-TAB-11 - Partner Name accepts 100 characters and cuts longer input at 100
+
+| Field        | Value                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`, credentials from `.env`)                                                                                                                                |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                |
+| Precondition | The Partner API admin UI is deployed (PRE-0). No partner named like the test names below exists. The test partners are removed at the end (other partners of the location are not touched). |
+
+| #   | Steps                                                                                                 | Expected result                                                                              |
+| --- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                                       |
+| 2   | Click **Add Partner** and type a 101-character name ("QA Max " followed by 94 × "x").                 | **Partner Name** holds only the first 100 characters (the field limit is 100).               |
+| 3   | Click **Add Partner** in the popup.                                                                   | The message "Partner added." is shown and a panel with the full 100-character name is added. |
+| 4   | Reload the page and open the **API** tab again.                                                       | The panel still shows the full 100-character name.                                           |
+| 5   | Click **Remove Partner** on that panel and click **YES** (restores the starting state).               | The message "Partner removed." is shown and the panel is removed.                            |
+
+### 69-PAI-TAB-12 - Partner Name with letters, digits, spaces, punctuation and symbols is saved and shown as typed
+
+| Field        | Value                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`, credentials from `.env`)                                                                    |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                    |
+| Precondition | The Partner API admin UI is deployed (PRE-0). No partner with the names below exists. The test partners are removed at the end. |
+
+| #   | Steps                                                                                                 | Expected result                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                                  |
+| 2   | Add a partner named `QA Partner-Name_1.2, (Test) & Co's #3`.                                          | "Partner added." is shown; the panel shows the name exactly as typed.                   |
+| 3   | Add a partner named `QA '; DROP TABLE ApiPartner;--` (SQL-like characters).                           | "Partner added." is shown; the panel shows the name exactly as typed (no server error). |
+| 4   | Add a partner named `QA 🚀 ★ Émoji` (emoji, symbol and accented letter).                              | "Partner added." is shown; the panel shows the name exactly as typed.                   |
+| 5   | Add a partner named `QA 1 < 2 > 0` (angle brackets that are not markup).                              | "Partner added." is shown; the panel shows the name exactly as typed.                   |
+| 6   | Add a partner named `   QA Trim Test   ` (leading and trailing spaces).                               | "Partner added." is shown; the panel shows `QA Trim Test` without the outer spaces.     |
+| 7   | Reload the page and open the **API** tab again.                                                       | The five panels still show the same names.                                              |
+| 8   | Remove the five test partners (**Remove Partner**, **YES**).                                          | Each panel is removed.                                                                  |
+
+### 70-PAI-TAB-13 - Partner Name with HTML or script markup never runs and gives a clear result
+
+| Field        | Value                                                                                                                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`, credentials from `.env`)                                                                                                                                                                                                                                    |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                                                                                    |
+| Precondition | The Partner API admin UI is deployed (PRE-0). The requirements do not say whether markup is allowed in a partner name, so either outcome below is accepted: saved and shown as plain text, or refused with a message that names the problem. A partner added by the test is removed at the end. |
+
+| #   | Steps                                                                                                                                        | Expected result                                                                                                                                                                                                                                                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab.                                        | The **API** tab opens with the **Add Partner** button.                                                                                                                                                                                                            |
+| 2   | Click **Add Partner**, type `QA <script>window.__xss=1</script><img src=x onerror="window.__xss=2">` and click **Add Partner** in the popup. | No script runs (no alert, no injected image). Either "Partner added." is shown and the panel shows the text literally, or a message explains that the name is not allowed. The message "An unexpected error occurred while adding the API partner." is not shown. |
+| 3   | Reload the page and open the **API** tab again.                                                                                              | No script runs; a saved name is still shown as plain text.                                                                                                                                                                                                        |
+| 4   | Remove the partner if it was added (**Remove Partner**, **YES**).                                                                            | The panel is removed.                                                                                                                                                                                                                                             |
+
+### 71-PAI-TAB-14 - Partners are listed in alphabetical order of name, not in the order they were added
+
+| Field        | Value                                                                                                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`, credentials from `.env`)                                                                                                                                                                                                                              |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                                                                              |
+| Precondition | The Partner API admin UI is deployed (PRE-0). Order observed live on 2026-12-03: the list is sorted by partner name, A to Z, ignoring upper and lower case; a new partner is placed at its alphabetical position, not at the top or the bottom. The test partners are removed at the end. |
+
+| #   | Steps                                                                                                 | Expected result                                                                      |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                               |
+| 2   | Add the partners `QA Order Zeta`, `qa order beta` and `QA Order Alpha`, in that order.                | "Partner added." is shown each time.                                                 |
+| 3   | Read the order of the three test panels.                                                              | They appear one after another as `QA Order Alpha`, `qa order beta`, `QA Order Zeta`. |
+| 4   | Reload the page and open the **API** tab again.                                                       | The order is the same.                                                               |
+| 5   | Remove the three test partners (**Remove Partner**, **YES**).                                         | Each panel is removed; the other partners of the location are unchanged.             |
+
+### 72-PAI-TAB-15 - Partner API documentation describes the inventory endpoint, its key header and its responses
+
+| Field        | Value                                                        |
+| ------------ | ------------------------------------------------------------ |
+| Role         | Tech User (QA alias `TECH_SUPPORT`, credentials from `.env`) |
+| Environment  | `https://qa.pomodocloud.com`                                 |
+| Precondition | The Partner API admin UI is deployed (PRE-0).                |
+
+| #   | Steps                                                                                                              | Expected result                                                                                                                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open Tech User Config Options > **API** and click **View the Partner API documentation**. | The Swagger UI page **Pomodo Partner API** opens in a new tab.                                                                                                                         |
+| 2   | Read the page header.                                                                                              | It says the API is read-only, that every request is authenticated with the `X-Api-Key` header over HTTPS, and that the limit is 60 requests per minute per key; Schemes shows `https`. |
+| 3   | Expand **GET /api/v1/partners/inventory** under **Inventory**.                                                     | The operation shows "No parameters" and the responses 200, 401, 403, 429, 500 and 503, each with a description and an example value.                                                   |
+| 4   | Read the descriptions of 401 and 403.                                                                              | 401 names `invalid_api_key` (missing, invalid or revoked key); 403 names `partner_disabled` and `endpoint_not_enabled`.                                                                |
+| 5   | Expand **Models**.                                                                                                 | The models PartnerInventoryResponse, PartnerInventoryProduct, PartnerInventoryTax, PartnerInventoryPrice, PartnerApiErrorResponse and PartnerApiError are listed.                      |
+| 6   | Open the **Response content type** list of the operation.                                                          | It offers only JSON types, because the API answers JSON for every request (also when XML is asked for).                                                                                |
+
+### 73-PAI-TAB-16 - Authorize dialog of the documentation stores the API key for the X-Api-Key header and can log out
+
+| Field        | Value                                                        |
+| ------------ | ------------------------------------------------------------ |
+| Role         | Tech User (QA alias `TECH_SUPPORT`, credentials from `.env`) |
+| Environment  | `https://qa.pomodocloud.com`                                 |
+| Precondition | The Partner API admin UI is deployed (PRE-0).                |
+
+| #   | Steps                                                                                                              | Expected result                                                                                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open Tech User Config Options > **API** and click **View the Partner API documentation**. | The Swagger UI page **Pomodo Partner API** opens in a new tab; the **Authorize** button shows an open lock.                                     |
+| 2   | Click **Authorize**.                                                                                               | The dialog "Available authorizations" shows ApiKey (apiKey), "Partner API key from Company Details > API Info.", Name `X-Api-Key`, In `header`. |
+| 3   | Type any key value and click **Authorize** in the dialog.                                                          | The dialog says "Authorized", the value is masked (`******`) and **Logout** is offered.                                                         |
+| 4   | Click **Close**.                                                                                                   | The dialog closes and the **Authorize** button shows a closed lock.                                                                             |
+| 5   | Click **Authorize**, then **Logout**, then **Close**.                                                              | The value field is empty again and the **Authorize** button shows an open lock.                                                                 |
+
+### 74-PAI-TAB-17 - Try it out in the documentation sends the request and shows the API answer
+
+| Field        | Value                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`, credentials from `.env`), then the documentation page acting as API client with `API_KEY_A`                                                  |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                     |
+| Precondition | The Partner API admin UI is deployed (PRE-0). `API_KEY_A` is valid (PRE-1). The case sends 3 inventory requests; do not run it within a minute of the API cases (60 per minute). |
+
+| #   | Steps                                                                                                              | Expected result                                                                                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open Tech User Config Options > **API** and click **View the Partner API documentation**. | The Swagger UI page opens in a new tab.                                                                                 |
+| 2   | Expand **GET /api/v1/partners/inventory** and click **Execute** without authorizing.                               | The live response shows code 401 and the body `{"error":{"code":"invalid_api_key",...}}`; the request URL uses `https`. |
+| 3   | Click **Authorize**, enter an invalid key, authorize, close the dialog, click **Clear** and then **Execute**.      | The live response shows code 401 with `invalid_api_key`; the curl command sends the `X-Api-Key` header.                 |
+| 4   | Click **Authorize**, **Logout**, enter `API_KEY_A`, authorize, close, click **Clear** and then **Execute**.        | The live response shows code 200 and a body that starts with `{"count":` followed by the product list.                  |
+| 5   | Click **Authorize**, **Logout** and **Close** (do not leave the key in the page).                                  | The **Authorize** button shows an open lock.                                                                            |
 
 ## Group 02 - Company Details: API Info (Non-Tech User, read-only)
 
@@ -653,18 +767,6 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Auth
 | --- | -------------------------------------------------------------- | ---------------- |
 | 1   | Send the GET request with `API_KEY_ENDPOINT_DISABLED` (PRE-1). | HTTP 403 (Q-15). |
 
-### 37-PAI-ACC-03 - Partner globally disabled by Pomodo returns 403
-
-| Field        | Value                                                               |
-| ------------ | ------------------------------------------------------------------- |
-| Role         | API client using `API_KEY_PARTNER_GLOBALLY_DISABLED` from `.env`    |
-| Environment  | `https://qa.pomodocloud.com`                                        |
-| Precondition | City Hive is disabled at platform level and the key exists (PRE-1). |
-
-| #   | Steps                                                                  | Expected result  |
-| --- | ---------------------------------------------------------------------- | ---------------- |
-| 1   | Send the GET request with `API_KEY_PARTNER_GLOBALLY_DISABLED` (PRE-1). | HTTP 403 (Q-15). |
-
 ### 38-PAI-ACC-04 - 403 message is generic and does not reveal the reason or partner name
 
 | Field        | Value                                                   |
@@ -998,8 +1100,9 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Perf
 
 These items were in the original requirements but were descoped by the answers in `requirements/Queries_and_Answers.md`. They have no `###` heading, so they do not affect case serials and are not automated.
 
-| Ref   | Item                                    | Reason                                                        |
-| ----- | --------------------------------------- | ------------------------------------------------------------- |
-| OOS-1 | Products to send: "Only checked" filter | Q-05 and Q-06: no filtering; all products are always returned |
-| OOS-2 | Online Products tab "City Hive" column  | Q-06: not part of this phase                                  |
-| OOS-3 | HTTP 400, 404 and 405 error responses   | Q-12: not needed for now                                      |
+| Ref   | Item                                      | Reason                                                                                                                                                   |
+| ----- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OOS-1 | Products to send: "Only checked" filter   | Q-05 and Q-06: no filtering; all products are always returned                                                                                            |
+| OOS-2 | Online Products tab "City Hive" column    | Q-06: not part of this phase                                                                                                                             |
+| OOS-3 | HTTP 400, 404 and 405 error responses     | Q-12: not needed for now                                                                                                                                 |
+| OOS-4 | Partner disabled globally by Pomodo (403) | No platform-level partner disable exists in Pomodo (confirmed 2026-12-03). The former case 37-PAI-ACC-03 was removed; its ID is retired and never reused |
