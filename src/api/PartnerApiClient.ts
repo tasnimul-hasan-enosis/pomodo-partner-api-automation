@@ -13,6 +13,8 @@ export interface InventoryCallOptions {
   baseUrl?: string;
   /** Maximum redirects to follow (default: Playwright's default; 0 shows a redirect response itself). */
   maxRedirects?: number;
+  /** Request body as text, for example for a POST or PUT that the read-only endpoint must refuse. */
+  data?: string;
 }
 
 export interface InventoryCallResult<T = any> {
@@ -53,7 +55,7 @@ export class PartnerApiClient {
 
   /**
    * Calls the inventory endpoint.
-   * @param opts - Key, method, headers, query, path, base URL or redirect limit (all optional; default: GET without a key).
+   * @param opts - Key, method, headers, query, body, path, base URL or redirect limit (all optional; default: GET without a key).
    * @returns Status, lower-case headers, parsed body (text when not JSON) and duration in milliseconds.
    * @throws Error when apiKey is an empty string (a missing value in .env), so setup mistakes are not mistaken for 401 results.
    */
@@ -68,6 +70,7 @@ export class PartnerApiClient {
       headers,
       params: opts.query,
       maxRedirects: opts.maxRedirects,
+      data: opts.data,
       failOnStatusCode: false,
     });
     const durationMs = Date.now() - started;

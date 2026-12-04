@@ -26,7 +26,7 @@ npm run bugs:k6              # draft bug reports from failed k6 thresholds
 npm run sync                 # regenerate artifacts/traceability-matrix.md
 ```
 
-Run `npm test` only after changing code in `src/` or `scripts/`. It is not part of case work. Never run the API cases twice within a minute (60 req/min per key; about 30 calls use `API_KEY_A`).
+Run `npm test` only after changing code in `src/` or `scripts/`. It is not part of case work. Never run the API cases twice within a minute (60 req/min per key; about 50 calls use `API_KEY_A`).
 
 ## Architecture
 

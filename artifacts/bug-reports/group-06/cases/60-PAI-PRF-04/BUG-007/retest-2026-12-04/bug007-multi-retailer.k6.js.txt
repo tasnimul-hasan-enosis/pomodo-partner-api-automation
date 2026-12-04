@@ -1,0 +1,81 @@
+// BUG-007 diagnostic (not a test case): N virtual stores start at the same moment, spread round-robin over the
+// tenants in TENANTS ("label=key1,key2;label=key3"). Every request is tagged with its tenant so p95/p99 can be
+// compared per retailer. Keys are never logged.
+import http from 'k6/http';
+import { check } from 'k6';
+
+const STORES = Number(__ENV.STORES || 50);
+const URL = __ENV.INVENTORY_URL;
+const tenants = (__ENV.TENANTS || '')
+  .split(';')
+  .filter(Boolean)
+  .map((t) => {
+    const [label, keys] = t.split('=');
+    return { label: label, keys: keys.split(',').filter(Boolean) };
+  });
+
+const thresholds = { http_req_duration: ['p(95)<2000', 'p(99)<5000'], http_req_failed: ['rate<0.01'] };
+tenants.forEach((t) => {
+  thresholds[`http_req_duration{tenant:${t.label}}`] = ['p(95)<2000', 'p(99)<5000'];
+  thresholds[`http_req_failed{tenant:${t.label}}`] = ['rate<0.01'];
+});
+
+export const options = {
+  insecureSkipTLSVerify: true,
+  summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(95)', 'p(99)'],
+  scenarios: { stores: { executor: 'per-vu-iterations', vus: STORES, iterations: 1, maxDuration: '10m' } },
+  thresholds: thresholds,
+};
+
+/**
+ * Picks the tenant and key of this virtual store: tenants in turn, keys of a tenant in turn.
+ * @param {number} vu - 1-based VU number.
+ * @returns {{label: string, key: string}} Tenant label and key.
+ */
+function slot(vu) {
+  const i = vu - 1;
+  const t = tenants[i % tenants.length];
+  return { label: t.label, key: t.keys[Math.floor(i / tenants.length) % t.keys.length] };
+}
+
+/** One store pulls its inventory once. */
+export default function () {
+  const s = slot(__VU);
+  const res = http.get(URL, {
+    headers: { 'X-Api-Key': s.key, 'Accept-Encoding': 'gzip' },
+    tags: { tenant: s.label },
+    timeout: '60s',
+  });
+  check(res, { 'status is 200': (r) => r.status === 200 }, { tenant: s.label });
+  if (__ENV.PROBE) {
+    const count = res.status === 200 ? res.json('count') : '-';
+    console.log(`PROBE ${s.label} status=${res.status} ms=${Math.round(res.timings.duration)} count=${count} bytes=${res.body ? res.body.length : 0}`);
+  }
+}
+
+/**
+ * Writes a compact JSON of the per-tenant numbers (no keys) and a one-line console digest.
+ * @param {Object} data - k6 summary data.
+ * @returns {Object} Output files.
+ */
+export function handleSummary(data) {
+  const pick = (name) => {
+    const m = data.metrics[name];
+    return m ? m.values : null;
+  };
+  const out = { stores: STORES, finishedAt: new Date().toISOString(), all: {}, tenants: {} };
+  out.all = { duration: pick('http_req_duration'), failed: pick('http_req_failed') };
+  tenants.forEach((t) => {
+    out.tenants[t.label] = {
+      duration: pick(`http_req_duration{tenant:${t.label}}`),
+      failed: pick(`http_req_failed{tenant:${t.label}}`),
+    };
+  });
+  const f = (v) => (v ? `n=${v.count === undefined ? '' : v.count} p95=${Math.round(v['p(95)'])} p99=${Math.round(v['p(99)'])} max=${Math.round(v.max)}` : '-');
+  let txt = `STORES=${STORES} ALL ${f(out.all.duration)} failRate=${out.all.failed ? out.all.failed.rate : '-'}\n`;
+  Object.keys(out.tenants).forEach((l) => {
+    const t = out.tenants[l];
+    txt += `  ${l}: ${f(t.duration)} failRate=${t.failed ? t.failed.rate : '-'}\n`;
+  });
+  return { stdout: txt, [__ENV.OUT_FILE]: JSON.stringify(out, null, 2) };
+}

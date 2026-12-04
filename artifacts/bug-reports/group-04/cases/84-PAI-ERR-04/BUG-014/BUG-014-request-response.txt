@@ -1,0 +1,28 @@
+--- Call 1 (2026-12-04, no API key) ---
+GET https://qa.pomodocloud.com/api/v1/partners/inventory?search=%3Cscript%3E
+Accept: application/json
+
+HTTP 500 Internal Server Error
+cache-control: private
+content-type: text/html; charset=utf-8
+server: Microsoft-IIS/10.0
+x-aspnet-version: 4.0.30319
+x-powered-by: ASP.NET
+content-length: 5505
+
+Body (HTML, 5505 characters; title and the visible sections below, markup removed):
+A potentially dangerous Request.QueryString value was detected from the client (search="<script>").
+[HttpRequestValidationException (0x80004005): A potentially dangerous Request.QueryString value was detected from the client (search="<script>").]
+   System.Web.HttpRequest.ValidateString(String value, String collectionKey, RequestValidationSource requestCollection) +323
+   System.Web.HttpRequest.ValidateHttpValueCollection(HttpValueCollection collection, RequestValidationSource requestCollection) +239
+   System.Web.HttpRequest.get_QueryString() +51
+   DevExpress.Web.BinaryStorageSubscriber.RequestRecipient(HttpRequest request, RequestEvent requestEvent) +12
+   DevExpress.Web.ASPxHttpHandlerModule.ProcessRequestCore(RequestEvent requestEvent) +200
+   DevExpress.Web.ASPxHttpHandlerModule.BeginRequestHandler(Object sender, EventArgs e) +115
+   System.Web.SyncEventExecutionStep.System.Web.HttpApplication.IExecutionStep.Execute() +198
+   System.Web.HttpApplication.ExecuteStepImpl(IExecutionStep step) +109
+   System.Web.HttpApplication.ExecuteStep(IExecutionStep step, Boolean& completedSynchronously) +73
+Version Information:&nbsp;Microsoft .NET Framework Version:4.0.30319; ASP.NET Version:4.8.9282.0
+
+--- Same request with a valid API key (API_KEY_A, value not shown): HTTP 500 with the same HTML page (spec 84-PAI-ERR-04 step 2, R1 2026-12-04 07:18 UTC). ---
+--- Control: ?search=1%3C2 (a "<" that is not followed by a letter) answers 200 with the catalog; ?limit=10 answers 200. ---

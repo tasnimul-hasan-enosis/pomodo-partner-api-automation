@@ -5,6 +5,7 @@ import { PartnerApiClient } from '../api/PartnerApiClient';
 import type { ApiTab } from '../components/ApiTab';
 import type { PartnerPanel } from '../components/PartnerPanel';
 import { env } from '../config/env';
+import { BuyDownPage } from '../pages/BuyDownPage';
 import { CompanyDetailsPage } from '../pages/CompanyDetailsPage';
 import { ProductDetailsPage } from '../pages/ProductDetailsPage';
 import { TechUserConfigPage } from '../pages/TechUserConfigPage';
@@ -33,6 +34,8 @@ type Fixtures = {
   tempPartners: string[];
   /** Inventory > Products > product page on the Tech User's page; every change made through it is undone after the test. */
   productUi: ProductDetailsPage;
+  /** Inventory > Buy Down/Price Changes on the Tech User's page; every buy down created through it is removed after the test. */
+  buyDownUi: BuyDownPage;
   /** Typed client of the Partner API; attaches the request/response evidence to a failed test. */
   partnerApi: PartnerApiClient;
   /** Test-data provider for what the web portal cannot do (sale scheduling, commitments); placeholder. */
@@ -153,6 +156,12 @@ export const test = base.extend<Fixtures>({
     const productUi = new ProductDetailsPage(techPage);
     await use(productUi);
     await productUi.restoreChanges(); // restore the original product values, also when the test failed
+  },
+
+  buyDownUi: async ({ techPage }, use) => {
+    const buyDownUi = new BuyDownPage(techPage);
+    await use(buyDownUi);
+    await buyDownUi.restoreChanges(); // end any sale the test left active, also when the test failed
   },
 
   partnerApi: async ({ request, enforceBlockers }, use, testInfo) => {

@@ -65,10 +65,19 @@ export const env = {
     nonTech: { username: get('NON_TECH_USER'), password: get('QA_LOGIN_PASSWORD') },
     /** Alias TECH_SUPPORT_B: Tech User of QA retailer B (provisions API_KEY_B; scripts/provision-test-keys.ts). */
     techB: { username: get('TECH_SUPPORT_B_USER'), password: get('QA_LOGIN_PASSWORD') },
+    /** Alias TECH_SUPPORT_MASTER: Tech User of the multi-location master retailer (signs in to "Select a Company"; case 63). */
+    techMaster: { username: get('TECH_SUPPORT_MASTER_USER'), password: get('QA_LOGIN_PASSWORD') },
+    /** Alias TECH_SUPPORT_LOCATION_A: Tech User of location A of the multi-location retailer (provisions API_KEY_LOCATION_A). */
+    techLocationA: { username: get('TECH_SUPPORT_LOCATION_A_USER'), password: get('QA_LOGIN_PASSWORD') },
+    /** Alias TECH_SUPPORT_LOCATION_B: Tech User of location B of the multi-location retailer (provisions API_KEY_LOCATION_B). */
+    techLocationB: { username: get('TECH_SUPPORT_LOCATION_B_USER'), password: get('QA_LOGIN_PASSWORD') },
   },
   apiKeys: {
     a: get('API_KEY_A'),
     b: get('API_KEY_B'),
+    /** City Hive key of location A of the multi-location retailer (case 63). */
+    locationA: get('API_KEY_LOCATION_A'),
+    /** City Hive key of location B of the same multi-location retailer (case 63). */
     locationB: get('API_KEY_LOCATION_B'),
     revoked: get('API_KEY_REVOKED'),
     partnerDisabled: get('API_KEY_PARTNER_DISABLED'),
@@ -87,7 +96,9 @@ export const env = {
     retailerBOnlyId: get('RETAILER_B_ONLY_PRODUCT_ID'),
     /** Comma separated price level IDs the shared product must have, for example "3,4". */
     expectedPriceLevelIds: get('EXPECTED_PRICE_LEVEL_IDS'),
-    /** Controlled price-level values for the shared product in locations A and B. */
+    /** Product shared by both locations of the multi-location retailer (same id at both locations; case 63). */
+    locationSharedId: get('LOCATION_SHARED_PRODUCT_ID'),
+    /** Controlled price-level values for the location shared product in locations A and B. */
     locationPriceLevelId: get('LOCATION_PRICE_LEVEL_ID'),
     locationAPrice: get('LOCATION_A_PRICE'),
     locationBPrice: get('LOCATION_B_PRICE'),

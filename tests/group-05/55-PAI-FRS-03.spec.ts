@@ -3,42 +3,58 @@ import { env } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
-// Q-09: no response cache. How a sale appears in the response is not documented yet:
-// this spec assumes the sale price replaces the price of the first price level. TODO: confirm.
-test(tc('55-PAI-FRS-03'), async ({ partnerApi, testData }) => {
-  // Test data, not an application result: a sale with a start and end time can only be scheduled in Inventory >
-  // Buy Down/Price Changes, which answers "This module is not activated" on QA retailer A (checked 2026-12-03).
-  // Remove this line once the module is activated and testData.scheduleSale drives it.
-  test.skip(true, 'Sale scheduling unavailable: Buy Down/Price Changes module is not activated on QA retailer A');
+// Q-09: no response cache, so each change shows on the next pull. Inventory > Buy Down/Price Changes (activated on QA
+// retailer A on 2026-12-04) has no start/end date fields: Create Buy Down starts the sale at once and Remove Buy Down ends
+// it. "Exempt all Price Levels from Buy Downs" is on by default, so only the Base Price level carries the sale price.
+// The buyDownUi fixture removes a buy down the test leaves active, so retailer A's product is restored also on failure.
+test(tc('55-PAI-FRS-03'), async ({ partnerApi, buyDownUi }) => {
+  test.skip(!env.products.sharedId, 'SHARED_PRODUCT_ID is not set in .env');
   test.setTimeout(180_000);
   const timeout = (env.cacheTtlSeconds + 5) * 1000;
 
-  // Step 1: Note the regular price, then schedule a sale price that ends in about one minute.
+  // Step 1: Note the Base Price of the QA shared product, then start a sale in Inventory > Buy Down/Price Changes
+  // (Create Buy Down); the sale is saved and the grid shows the sale and the saved regular price.
   const first = await partnerApi.getInventory<InventoryResponse>({ apiKey: env.apiKeys.a });
-  const regular = first.body.products.find((p) => p.id === env.products.sharedId)?.prices[0];
-  expect(regular, 'a price level of the shared product').toBeDefined();
-  const salePrice = Math.max(0.01, (regular?.price ?? 1) - 1);
-  await testData.scheduleSale(env.products.sharedId, salePrice, new Date(), new Date(Date.now() + 60_000));
+  expect(first.status).toBe(200);
+  const product = first.body.products.find((p) => p.id === env.products.sharedId);
+  const regular = product?.prices.find((p) => p.price_level === 'Base Price');
+  expect(regular, 'Base Price level of the shared product').toBeDefined();
+  const itemCode = product?.item_code ?? '';
+  const regularPrice = regular?.price ?? 0;
+  const salePrice = Math.round(Math.max(0.01, regularPrice - 1.25) * 100) / 100;
+  const otherLevels = product?.prices.filter((p) => p.price_level_id !== regular?.price_level_id).map((p) => [p.price_level_id, p.price]);
 
-  // Step 2: Call the endpoint during the sale; the sale price is returned.
+  await buyDownUi.createBuyDown(itemCode, salePrice, 'QA 55-PAI-FRS-03');
+  await buyDownUi.search(itemCode);
+  expect(await buyDownUi.cellText(itemCode, 'Buy Down Name')).toBe('QA 55-PAI-FRS-03');
+  expect(await buyDownUi.cellText(itemCode, 'Current Base Price')).toBe(`$${salePrice.toFixed(2)}`);
+  expect(await buyDownUi.cellText(itemCode, 'Saved Base Price')).toBe(`$${regularPrice.toFixed(2)}`);
+
+  // Step 2: Send the GET request during the sale; the sale price is returned (the other price levels are unchanged).
   await expect
     .poll(
       async () => {
         const res = await partnerApi.getInventory<InventoryResponse>({ apiKey: env.apiKeys.a });
-        return res.body.products.find((p) => p.id === env.products.sharedId)?.prices[0]?.price;
+        return res.body.products.find((p) => p.id === env.products.sharedId)?.prices.find((p) => p.price_level === 'Base Price')?.price;
       },
       { timeout },
     )
     .toBe(salePrice);
+  const during = await partnerApi.getInventory<InventoryResponse>({ apiKey: env.apiKeys.a });
+  const duringProduct = during.body.products.find((p) => p.id === env.products.sharedId);
+  expect(duringProduct?.prices.filter((p) => p.price_level_id !== regular?.price_level_id).map((p) => [p.price_level_id, p.price])).toEqual(
+    otherLevels,
+  );
 
-  // Step 3: Wait until the sale ends and call the endpoint again; the regular price is returned.
+  // Step 3: End the sale (Remove Buy Down) and send the request again; the regular price is returned.
+  await buyDownUi.removeBuyDown(itemCode);
   await expect
     .poll(
       async () => {
         const res = await partnerApi.getInventory<InventoryResponse>({ apiKey: env.apiKeys.a });
-        return res.body.products.find((p) => p.id === env.products.sharedId)?.prices[0]?.price;
+        return res.body.products.find((p) => p.id === env.products.sharedId)?.prices.find((p) => p.price_level === 'Base Price')?.price;
       },
-      { timeout: timeout + 90_000 },
+      { timeout },
     )
-    .toBe(regular?.price);
+    .toBe(regularPrice);
 });

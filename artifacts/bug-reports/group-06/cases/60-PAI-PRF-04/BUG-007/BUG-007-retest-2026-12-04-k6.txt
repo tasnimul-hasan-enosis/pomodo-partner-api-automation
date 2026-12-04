@@ -1,0 +1,200 @@
+BUG-007 re-test, 2026-12-04 10:38-10:46 UTC, QA https://qa.pomodocloud.com, k6 v2.4.0 from one workstation (--insecure-skip-tls-verify). No key values are included.
+
+==================== probe ====================
+time="2026-12-04T16:38:02+06:00" level=info msg="PROBE multiLocA status=200 ms=268 count=1054 bytes=638604" source=console
+time="2026-12-04T16:38:02+06:00" level=info msg="PROBE multiLocB status=200 ms=318 count=1032 bytes=591250" source=console
+time="2026-12-04T16:38:02+06:00" level=info msg="PROBE retailerA status=200 ms=606 count=5834 bytes=4690102" source=console
+time="2026-12-04T16:38:03+06:00" level=info msg="PROBE retailerB status=200 ms=772 count=13458 bytes=7069777" source=console
+STORES=4 ALL n= p95=747 p99=767 max=772 failRate=0
+  retailerA: n= p95=606 p99=606 max=606 failRate=0
+  retailerB: n= p95=772 p99=772 max=772 failRate=0
+  multiLocA: n= p95=268 p99=268 max=268 failRate=0
+  multiLocB: n= p95=318 p99=318 max=318 failRate=0
+
+==================== single-60-s50 ====================
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: k6/group-06/60-PAI-PRF-04.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 10m30s max duration (incl. graceful stop):
+              * stores: 1 iterations for each of 50 VUs (maxDuration: 10m0s, gracefulStop: 30s)
+     ✓ status is 200
+     checks.........................: 100.00% ✓ 50       ✗ 0   
+     ✓ { tc:60-PAI-PRF-04 }.........: 100.00% ✓ 50       ✗ 0   
+     data_received..................: 25 MB   3.3 MB/s
+     data_sent......................: 377 kB  50 kB/s
+     http_req_blocked...............: avg=24.43ms  min=10.51ms med=22.4ms  max=38.06ms  p(90)=33.92ms  p(95)=35.35ms 
+     http_req_connecting............: avg=3.27ms   min=0s      med=3ms     max=8.75ms   p(90)=6.22ms   p(95)=6.64ms  
+     http_req_duration..............: avg=4.56s    min=1.5s    med=4.41s   max=7.47s    p(90)=7.16s    p(95)=7.35s   
+       { expected_response:true }...: avg=4.56s    min=1.5s    med=4.41s   max=7.47s    p(90)=7.16s    p(95)=7.35s   
+     ✗ { tc:60-PAI-PRF-04 }.........: avg=4.56s    min=1.5s    med=4.41s   max=7.47s    p(90)=7.16s    p(95)=7.35s   
+     http_req_failed................: 0.00%   ✓ 0        ✗ 50  
+     ✓ { tc:60-PAI-PRF-04 }.........: 0.00%   ✓ 0        ✗ 50  
+     http_req_receiving.............: avg=36.04ms  min=17.57ms med=29.17ms max=116.93ms p(90)=60.68ms  p(95)=63.65ms 
+     http_req_sending...............: avg=187.86µs min=0s      med=0s      max=2.8ms    p(90)=718.25µs p(95)=988.26µs
+     http_req_tls_handshaking.......: avg=18.86ms  min=8.51ms  med=17.87ms max=30.22ms  p(90)=26.37ms  p(95)=28.19ms 
+     http_req_waiting...............: avg=4.52s    min=1.38s   med=4.37s   max=7.45s    p(90)=7.14s    p(95)=7.33s   
+     http_reqs......................: 50      6.648206/s
+     iteration_duration.............: avg=4.58s    min=1.52s   med=4.44s   max=7.51s    p(90)=7.2s     p(95)=7.39s   
+     iterations.....................: 50      6.648206/s
+     vus............................: 8       min=8      max=50
+     vus_max........................: 50      min=50     max=50
+time="2026-12-04T16:39:17+06:00" level=error msg="thresholds on metrics 'http_req_duration{tc:60-PAI-PRF-04}' have been crossed"
+
+==================== single-61-s10 ====================
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: k6/group-06/61-PAI-PRF-05.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 10 max VUs, 10m30s max duration (incl. graceful stop):
+              * stores: 1 iterations for each of 10 VUs (maxDuration: 10m0s, gracefulStop: 30s)
+     ✓ status is 200
+     checks.........................: 100.00% ✓ 10      ✗ 0   
+     ✓ { tc:61-PAI-PRF-05 }.........: 100.00% ✓ 10      ✗ 0   
+     data_received..................: 4.9 MB  3.8 MB/s
+     data_sent......................: 75 kB   58 kB/s
+     http_req_blocked...............: avg=7.94ms   min=5.82ms   med=7.11ms  max=14.73ms  p(90)=9.24ms   p(95)=11.98ms 
+     http_req_connecting............: avg=787.93µs min=627.4µs  med=627.4µs max=1.16ms   p(90)=1.16ms   p(95)=1.16ms  
+     http_req_duration..............: avg=1.2s     min=1.12s    med=1.2s    max=1.29s    p(90)=1.27s    p(95)=1.28s   
+       { expected_response:true }...: avg=1.2s     min=1.12s    med=1.2s    max=1.29s    p(90)=1.27s    p(95)=1.28s   
+     ✓ { tc:61-PAI-PRF-05 }.........: avg=1.2s     min=1.12s    med=1.2s    max=1.29s    p(90)=1.27s    p(95)=1.28s   
+     http_req_failed................: 0.00%   ✓ 0       ✗ 10  
+     ✓ { tc:61-PAI-PRF-05 }.........: 0.00%   ✓ 0       ✗ 10  
+     http_req_receiving.............: avg=114.85ms min=15.52ms  med=70.11ms max=266.81ms p(90)=249.17ms p(95)=257.99ms
+     http_req_sending...............: avg=305.5µs  min=0s       med=0s      max=2.27ms   p(90)=932.93µs p(95)=1.6ms   
+     http_req_tls_handshaking.......: avg=5.46ms   min=3.44ms   med=5.27ms  max=10.84ms  p(90)=7.2ms    p(95)=9.02ms  
+     http_req_waiting...............: avg=1.09s    min=902.11ms med=1.13s   max=1.27s    p(90)=1.25s    p(95)=1.26s   
+     http_reqs......................: 10      7.67817/s
+     iteration_duration.............: avg=1.21s    min=1.13s    med=1.21s   max=1.3s     p(90)=1.28s    p(95)=1.29s   
+     iterations.....................: 10      7.67817/s
+     vus............................: 10      min=10    max=10
+     vus_max........................: 10      min=10    max=10
+
+==================== single-61-s50 ====================
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: k6/group-06/61-PAI-PRF-05.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 10m30s max duration (incl. graceful stop):
+              * stores: 1 iterations for each of 50 VUs (maxDuration: 10m0s, gracefulStop: 30s)
+     ✓ status is 200
+     checks.........................: 100.00% ✓ 50       ✗ 0   
+     ✓ { tc:61-PAI-PRF-05 }.........: 100.00% ✓ 50       ✗ 0   
+     data_received..................: 25 MB   3.5 MB/s
+     data_sent......................: 377 kB  54 kB/s
+     http_req_blocked...............: avg=20.48ms  min=14.03ms med=17.73ms max=32.47ms  p(90)=28.05ms p(95)=30.12ms 
+     http_req_connecting............: avg=1.59ms   min=0s      med=1.29ms  max=6.52ms   p(90)=3.3ms   p(95)=3.68ms  
+     http_req_duration..............: avg=4.21s    min=1.34s   med=4.28s   max=7s       p(90)=6.73s   p(95)=6.77s   
+       { expected_response:true }...: avg=4.21s    min=1.34s   med=4.28s   max=7s       p(90)=6.73s   p(95)=6.77s   
+     ✗ { tc:61-PAI-PRF-05 }.........: avg=4.21s    min=1.34s   med=4.28s   max=7s       p(90)=6.73s   p(95)=6.77s   
+     http_req_failed................: 0.00%   ✓ 0        ✗ 50  
+     ✓ { tc:61-PAI-PRF-05 }.........: 0.00%   ✓ 0        ✗ 50  
+     http_req_receiving.............: avg=38.2ms   min=14.66ms med=26.78ms max=119.34ms p(90)=73.88ms p(95)=93.16ms 
+     http_req_sending...............: avg=126.89µs min=0s      med=0s      max=2.83ms   p(90)=0s      p(95)=777.21µs
+     http_req_tls_handshaking.......: avg=16.13ms  min=5.09ms  med=13.68ms max=26.9ms   p(90)=24.4ms  p(95)=24.83ms 
+     http_req_waiting...............: avg=4.17s    min=1.26s   med=4.25s   max=6.95s    p(90)=6.71s   p(95)=6.75s   
+     http_reqs......................: 50      7.104265/s
+     iteration_duration.............: avg=4.23s    min=1.35s   med=4.31s   max=7.03s    p(90)=6.76s   p(95)=6.79s   
+     iterations.....................: 50      7.104265/s
+     vus............................: 1       min=1      max=50
+     vus_max........................: 50      min=50     max=50
+time="2026-12-04T16:41:37+06:00" level=error msg="thresholds on metrics 'http_req_duration{tc:61-PAI-PRF-05}' have been crossed"
+
+==================== single-61-s100 ====================
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: k6/group-06/61-PAI-PRF-05.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 10m30s max duration (incl. graceful stop):
+              * stores: 1 iterations for each of 100 VUs (maxDuration: 10m0s, gracefulStop: 30s)
+     ✓ status is 200
+     checks.........................: 100.00% ✓ 100      ✗ 0    
+     ✓ { tc:61-PAI-PRF-05 }.........: 100.00% ✓ 100      ✗ 0    
+     data_received..................: 49 MB   4.5 MB/s
+     data_sent......................: 753 kB  69 kB/s
+     http_req_blocked...............: avg=32.37ms min=11.55ms med=34.98ms max=48.62ms  p(90)=38.98ms p(95)=39.42ms
+     http_req_connecting............: avg=1.66ms  min=0s      med=1.23ms  max=4.68ms   p(90)=3.45ms  p(95)=4.06ms 
+     http_req_duration..............: avg=6.08s   min=1.18s   med=6.08s   max=10.91s   p(90)=10.27s  p(95)=10.79s 
+       { expected_response:true }...: avg=6.08s   min=1.18s   med=6.08s   max=10.91s   p(90)=10.27s  p(95)=10.79s 
+     ✗ { tc:61-PAI-PRF-05 }.........: avg=6.08s   min=1.18s   med=6.08s   max=10.91s   p(90)=10.27s  p(95)=10.79s 
+     http_req_failed................: 0.00%   ✓ 0        ✗ 100  
+     ✓ { tc:61-PAI-PRF-05 }.........: 0.00%   ✓ 0        ✗ 100  
+     http_req_receiving.............: avg=29.5ms  min=15.02ms med=22.15ms max=141.39ms p(90)=41.73ms p(95)=52.23ms
+     http_req_sending...............: avg=34.85µs min=0s      med=0s      max=1.03ms   p(90)=0s      p(95)=0s     
+     http_req_tls_handshaking.......: avg=27.38ms min=10.37ms med=29.72ms max=42.86ms  p(90)=32.72ms p(95)=33.28ms
+     http_req_waiting...............: avg=6.05s   min=1.05s   med=6.05s   max=10.9s    p(90)=10.25s  p(95)=10.77s 
+     http_reqs......................: 100     9.116297/s
+     iteration_duration.............: avg=6.11s   min=1.2s    med=6.12s   max=10.96s   p(90)=10.31s  p(95)=10.83s 
+     iterations.....................: 100     9.116297/s
+     vus............................: 15      min=15     max=100
+     vus_max........................: 100     min=100    max=100
+time="2026-12-04T16:42:54+06:00" level=error msg="thresholds on metrics 'http_req_duration{tc:61-PAI-PRF-05}' have been crossed"
+
+==================== multi-s10 ====================
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: C:/Users/tasnimul/AppData/Local/Temp/claude/s/676438747713/scratchpad/bug007-multi-retailer.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 10 max VUs, 10m30s max duration (incl. graceful stop):
+              * stores: 1 iterations for each of 10 VUs (maxDuration: 10m0s, gracefulStop: 30s)
+STORES=10 ALL n= p95=1337 p99=1343 max=1344 failRate=0
+  retailerA: n= p95=1310 p99=1324 max=1328 failRate=0
+  retailerB: n= p95=1341 p99=1343 max=1344 failRate=0
+  multiLocA: n= p95=578 p99=579 max=579 failRate=0
+  multiLocB: n= p95=451 p99=452 max=452 failRate=0
+
+==================== multi-s50 ====================
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: C:/Users/tasnimul/AppData/Local/Temp/claude/s/676438747713/scratchpad/bug007-multi-retailer.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 10m30s max duration (incl. graceful stop):
+              * stores: 1 iterations for each of 50 VUs (maxDuration: 10m0s, gracefulStop: 30s)
+STORES=50 ALL n= p95=7806 p99=8066 max=8068 failRate=0
+  retailerA: n= p95=7679 p99=7695 max=7699 failRate=0
+  retailerB: n= p95=8065 p99=8067 max=8068 failRate=0
+  multiLocA: n= p95=6714 p99=7063 max=7151 failRate=0
+  multiLocB: n= p95=6697 p99=7287 max=7434 failRate=0
+time="2026-12-04T16:45:14+06:00" level=error msg="thresholds on metrics 'http_req_duration, http_req_duration{tenant:multiLocA}, http_req_duration{tenant:multiLocB}, http_req_duration{tenant:retailerA}, http_req_duration{tenant:retailerB}' have been crossed"
+
+==================== multi-s100 ====================
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: C:/Users/tasnimul/AppData/Local/Temp/claude/s/676438747713/scratchpad/bug007-multi-retailer.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 10m30s max duration (incl. graceful stop):
+              * stores: 1 iterations for each of 100 VUs (maxDuration: 10m0s, gracefulStop: 30s)
+STORES=100 ALL n= p95=14038 p99=16922 max=17001 failRate=0
+  retailerA: n= p95=14100 p99=16248 max=16921 failRate=0
+  retailerB: n= p95=14352 p99=16371 max=17001 failRate=0
+  multiLocA: n= p95=12054 p99=12880 max=13120 failRate=0
+  multiLocB: n= p95=12411 p99=13616 max=13968 failRate=0
+time="2026-12-04T16:46:37+06:00" level=error msg="thresholds on metrics 'http_req_duration, http_req_duration{tenant:multiLocA}, http_req_duration{tenant:multiLocB}, http_req_duration{tenant:retailerA}, http_req_duration{tenant:retailerB}' have been crossed"

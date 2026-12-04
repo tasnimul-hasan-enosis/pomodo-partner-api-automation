@@ -7,6 +7,8 @@
  *   npx tsx scripts/provision-test-keys.ts city-hive   # City Hive on retailer A: API_KEY_REVOKED, API_KEY_A, API_KEY_5000
  *   npx tsx scripts/provision-test-keys.ts extras      # dedicated QA partners on retailer A: 35-38, 59, 60, 61
  *   npx tsx scripts/provision-test-keys.ts retailer-b  # City Hive on retailer B (TECH_SUPPORT_B_USER): API_KEY_B
+ *   npx tsx scripts/provision-test-keys.ts locations   # City Hive on both locations of the multi-location retailer:
+ *                                                      # API_KEY_LOCATION_A, API_KEY_LOCATION_B (case 63)
  *   npx tsx scripts/provision-test-keys.ts remove-extras  # removes the dedicated QA partners (before 65-PAI-TAB-09)
  *
  * Several steps can be given at once. Every step removes its partners first, so it can be run again.
@@ -138,19 +140,30 @@ async function retailerB(page: Page): Promise<void> {
   writeEnv({ API_KEY_B: key });
 }
 
+/**
+ * City Hive on both locations of the multi-location retailer (case 63). Each location is signed in with its own Tech User.
+ * @param browser - The browser to open the pages in.
+ */
+async function locations(browser: import('@playwright/test').Browser): Promise<void> {
+  const a = await freshPartnerWithKey(await signIn(browser, env.users.techLocationA), env.partnerName, true, true);
+  const b = await freshPartnerWithKey(await signIn(browser, env.users.techLocationB), env.partnerName, true, true);
+  writeEnv({ API_KEY_LOCATION_A: a.key, API_KEY_LOCATION_B: b.key });
+}
+
 (async () => {
   const steps = process.argv.slice(2);
-  const known = ['city-hive', 'extras', 'remove-extras', 'retailer-b'];
+  const known = ['city-hive', 'extras', 'remove-extras', 'retailer-b', 'locations'];
   if (!steps.length || steps.some((s) => !known.includes(s))) throw new Error(`Give one or more steps: ${known.join(', ')}`);
   const browser = await chromium.launch();
   try {
-    if (steps.some((s) => s !== 'retailer-b')) {
+    if (steps.some((s) => s !== 'retailer-b' && s !== 'locations')) {
       const page = await signIn(browser, env.users.tech);
       if (steps.includes('remove-extras')) await removeExtras(page);
       if (steps.includes('city-hive')) await cityHive(page);
       if (steps.includes('extras')) await extras(page);
     }
     if (steps.includes('retailer-b')) await retailerB(await signIn(browser, env.users.techB));
+    if (steps.includes('locations')) await locations(browser);
   } finally {
     await browser.close();
   }

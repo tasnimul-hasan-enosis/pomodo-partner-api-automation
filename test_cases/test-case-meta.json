@@ -479,6 +479,72 @@
       "priority": "P3",
       "requirement": "Partner API documentation (Swagger UI): Try it out",
       "blockedBy": []
+    },
+    "75-PAI-TAB-18": {
+      "layer": "UI",
+      "priority": "P2",
+      "requirement": "PC-3689 Add Partner popup: duplicate partner name (case-insensitive)",
+      "blockedBy": []
+    },
+    "76-PAI-TAB-19": {
+      "layer": "UI",
+      "priority": "P1",
+      "requirement": "Tech User Config > API tab: partner changes only from the Pomodo page (CSRF, security)",
+      "blockedBy": []
+    },
+    "77-PAI-ACS-02": {
+      "layer": "UI",
+      "priority": "P1",
+      "requirement": "API Info read-only / Tech User only: server refuses Non-Tech partner and key changes",
+      "blockedBy": []
+    },
+    "78-PAI-RSP-04": {
+      "layer": "API",
+      "priority": "P2",
+      "requirement": "Endpoint > Request: no parameters; all products always sent (Q-05, Q-06)",
+      "blockedBy": []
+    },
+    "79-PAI-RSP-05": {
+      "layer": "API",
+      "priority": "P3",
+      "requirement": "Endpoint > Request: response is JSON",
+      "blockedBy": []
+    },
+    "80-PAI-FLD-06": {
+      "layer": "API",
+      "priority": "P2",
+      "requirement": "Data mapping: id (sku) unique, price_levels and taxes not repeated",
+      "blockedBy": []
+    },
+    "81-PAI-AUT-05": {
+      "layer": "API",
+      "priority": "P2",
+      "requirement": "Authentication: X-Api-Key header (header name case, surrounding spaces)",
+      "blockedBy": []
+    },
+    "82-PAI-AUT-06": {
+      "layer": "API",
+      "priority": "P1",
+      "requirement": "Authentication: malformed keys return 401 (Q-15)",
+      "blockedBy": []
+    },
+    "83-PAI-ERR-03": {
+      "layer": "API",
+      "priority": "P2",
+      "requirement": "Security: read-only in Phase 1 (unsupported methods; Q-12, OOS-3)",
+      "blockedBy": []
+    },
+    "84-PAI-ERR-04": {
+      "layer": "API",
+      "priority": "P2",
+      "requirement": "Errors: standard status and {error:{code,message}} shape",
+      "blockedBy": []
+    },
+    "85-PAI-LIF-08": {
+      "layer": "E2E",
+      "priority": "P2",
+      "requirement": "Logging and support: Last Used shows the last successful use",
+      "blockedBy": []
     }
   }
 }

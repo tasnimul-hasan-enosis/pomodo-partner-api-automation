@@ -1,0 +1,54 @@
+Evidence for BUG-013 (2026-12-04, QA https://qa.pomodocloud.com, Tech User alias TECH_SUPPORT, location Antiochian Village).
+Cookie values are never shown; only the cookie names and their attributes are listed.
+
+--- Sign-in cookies of the Tech User session (from the saved session, 2026-12-04 07:04 UTC) ---
+ASP.NET_SessionId           SameSite=None; Secure; HttpOnly
+.AspNet.ApplicationCookie   SameSite=None; Secure; HttpOnly
+(SameSite=None means the browser also sends these cookies with a form that another web site posts to qa.pomodocloud.com.)
+
+--- Call 1: Add Partner as sent by the API tab itself (for comparison, 2026-12-04 07:07 UTC) ---
+POST https://qa.pomodocloud.com/Configuration/AddApiPartner
+Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+Cookie: <Tech User session cookies, not shown>
+
+partnerName=QA+Dup+Partner
+
+(No anti-forgery token is sent: no __RequestVerificationToken field and no token header.)
+
+--- Call 2: Add Partner as another web site would send it (2026-12-04 07:08 UTC) ---
+POST https://qa.pomodocloud.com/Configuration/AddApiPartner
+Content-Type: application/x-www-form-urlencoded
+Origin: https://evil.example
+Referer: https://evil.example/x
+Cookie: <Tech User session cookies, not shown>
+
+partnerName=QA+Csrf+Probe
+
+HTTP 200 OK
+content-type: application/json; charset=utf-8
+
+{"Entity":{"Id":174,"PartnerName":"QA Csrf Probe","Enabled":false,"InventoryEndpointEnabled":true,"HasKey":false,"MaskedKey":null,"KeyCreatedAt":null,"LastUsedAt":null},"Message":null,"Messages":[],"S...   (Success: true; the partner was created)
+
+--- Call 3: API Status change as another web site would send it (2026-12-04 07:12 UTC, temporary partner Id 175) ---
+POST https://qa.pomodocloud.com/Configuration/SetApiPartnerEnabled
+Content-Type: application/x-www-form-urlencoded
+Origin: https://evil.example
+Cookie: <Tech User session cookies, not shown>
+
+partnerId=175&enabled=true
+
+HTTP 200 OK
+{"Message":null,"Messages":[],"StatusMessages":[],"Success":true,"Reason":0}
+
+--- Other partner actions of the API tab (observed in the page's own requests; same form-post pattern, no token) ---
+POST /Configuration/SetApiPartnerInventoryEndpointEnabled   partnerId=<id>&enabled=<true|false>
+POST /Configuration/GenerateApiPartnerKey                   partnerId=<id>
+POST /Configuration/RevokeApiPartnerKey                     partnerId=<id>
+POST /Configuration/RemoveApiPartner                        partnerId=<id>
+(Not sent from a foreign origin against a real partner, to avoid revoking live keys. Regenerate / Revoke / Remove ask
+for confirmation only in the page; the server does not need the confirmation.)
+
+--- Spec 76-PAI-TAB-19, R2 2026-12-04 ~07:20 UTC ---
+Step 2 failed: "HTTP 200: the request from another site was carried out" (Success: true). The partner "QA Csrf Check"
+was removed again by the test's clean-up. Temporary partners QA Csrf Probe (174) and QA Access Check (175) were removed
+the same day.

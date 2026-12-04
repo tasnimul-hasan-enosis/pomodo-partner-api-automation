@@ -35,6 +35,16 @@ export class Toast {
   }
 
   /**
+   * Finds an error toast with the given message. toastr shows the newest toast first (default `newestOnTop`), so an
+   * error is found by its text, not by position.
+   * @param text - The message or part of it, for example "already exists for this location.".
+   * @returns The first matching toast.
+   */
+  errorWith(text: string): Locator {
+    return this.error.filter({ has: this.container.page().locator('.toast-message', { hasText: text }) }).first();
+  }
+
+  /**
    * Waits until a success toast with the given message is shown. When an error toast is shown instead, its text is
    * part of the failure message, so a server-side error is visible in the report.
    * @param text - The exact message, for example "Partner added.".
