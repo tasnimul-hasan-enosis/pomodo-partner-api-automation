@@ -390,14 +390,14 @@
       "legacyId": "TC-PERF-004",
       "layer": "PERF",
       "priority": "P1",
-      "requirement": "Load requirements (50 stores / 15-minute polling); Q-14 (industry-standard k6 thresholds)",
+      "requirement": "Load requirements (50 stores / 15-minute polling); accepted QA latency baseline (BUG-007, no client threshold); Q-14 error and check thresholds",
       "blockedBy": []
     },
     "61-PAI-PRF-05": {
       "legacyId": "TC-PERF-005",
       "layer": "PERF",
       "priority": "P2",
-      "requirement": "Load requirements (growth); Q-14 (industry-standard k6 thresholds)",
+      "requirement": "Load requirements (growth); accepted QA latency baseline (BUG-007, no client threshold); Q-14 error and check thresholds",
       "blockedBy": []
     },
     "62-PAI-PRF-06": {
@@ -489,7 +489,7 @@
     "76-PAI-TAB-19": {
       "layer": "UI",
       "priority": "P1",
-      "requirement": "Tech User Config > API tab: partner changes only from the Pomodo page (CSRF, security)",
+      "requirement": "Tech User Config > API tab: partner changes only from the Pomodo page (CSRF, security); BUG-013 deferred (application-wide), expected failure in Phase 1",
       "blockedBy": []
     },
     "77-PAI-ACS-02": {
@@ -555,7 +555,7 @@
     "87-PAI-SEC-03": {
       "layer": "API",
       "priority": "P1",
-      "requirement": "Security: HTTPS/TLS 1.2+ only",
+      "requirement": "Security: HTTPS/TLS 1.2+ only; BUG-015 deferred to server config (verify on Production), expected failure on QA in Phase 1",
       "blockedBy": []
     },
     "88-PAI-MAP-01": {

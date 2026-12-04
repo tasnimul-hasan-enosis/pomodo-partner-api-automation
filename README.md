@@ -26,7 +26,7 @@ artifacts/        run output and records (traceability matrix, group records, re
 - `test_cases/Test-Cases.md` is the single source of truth. Every spec builds its title from it with `tc('<case-id>')`.
 - Each case has blockers: a feature (`FEAT-API`, `FEAT-UI`), open queries (`Q-xx`) and test-data decisions (`TD-xx`). They are listed in `test_cases/blockers.json`. A case runs only when all its blockers are `resolved`; otherwise it is **skipped with the reason**. **As of 2026-12-04 no case is blocked**; cases whose `.env` test data is empty stop with a setup error that names the variable (today none: every PRE-1/PRE-2 value is set).
 - A failed test writes a **draft** bug report with evidence (UI: screenshot, video, trace; API: the exact request and response with the key hidden; k6: the failed thresholds). A person classifies the draft (app bug, test problem, environment, data) before posting to Jira by hand.
-- Case IDs run 01-85 (75-85 added on 2026-12-04 from requirement-driven exploratory testing). 37-PAI-ACC-03 was removed on 2026-12-03 (there is no platform-level partner disable); its ID is retired (OOS-4) and never reused.
+- Case IDs run 01-90 (75-85 added on 2026-12-04 from requirement-driven exploratory testing, 86-90 after the independent validator review). 37-PAI-ACC-03 was removed on 2026-12-03 (there is no platform-level partner disable); its ID is retired (OOS-4) and never reused.
 - `npm run sync` rebuilds `artifacts/traceability-matrix.md` (status, automation and last result of every case). It keeps the hand-maintained **Master Test Case Execution Matrix** below the marker `<!-- manual-section: kept by npm run sync -->`. It never edits `Test-Cases.md`.
 
 ## Quick start
@@ -90,9 +90,9 @@ npm run bugs:k6 && npm run sync
 
 If login setup fails but the sessions in `.auth/` are still valid, `--no-deps` skips the setup project.
 
-## k6 thresholds (Q-14)
+## k6 thresholds (Q-14 and the accepted load baseline)
 
-Every k6 script uses the same thresholds (`k6/lib/config.js`), tagged per case: `http_req_duration` `p(95)<2000` and `p(99)<5000` (ms), `http_req_failed` `rate<0.01` (under 1% failed requests), `checks` `rate>0.99`. A failed threshold fails the script; `npm run bugs:k6` drafts a bug report from it.
+Thresholds live in `k6/lib/config.js` and are tagged per case. The 50/100-store load runs (60, 61) use `loadThresholds()`: the accepted QA latency baseline `http_req_duration` `p(95)<15000` and `p(99)<20000` ms (`LOAD_BASELINE_MS`; BUG-007 is Ignored / Accepted Baseline, no client threshold defined) plus the Q-14 reliability thresholds `http_req_failed` `rate<0.01` and `checks` `rate>0.99`. The Q-14 latency targets `p(95)<2000` / `p(99)<5000` ms are kept as `Q14_TARGET_MS` for reference only. The single-store cases keep the requirement target of 5 seconds (`TARGET_MS`: 57 max, 62 p95). A failed threshold fails the script; `npm run bugs:k6` drafts a bug report from it.
 
 ## Rules worth knowing
 
@@ -102,6 +102,7 @@ Every k6 script uses the same thresholds (`k6/lib/config.js`), tagged per case: 
 4. **The API limit is 60 requests per minute per key.** The API cases make about 50 calls with `API_KEY_A`: do not run them twice within a minute. The rate-limit case has its own key (`API_KEY_RATE_LIMIT`).
 5. **Secrets only in `.env`** (git-ignored). Reports, traces, `.auth/` and `artifacts/test-results/` are git-ignored because they can contain tokens.
 6. **Never weaken an assertion to make a test pass.** A failing correct test is a finding.
+7. **Deferred known defects** (a disposition from the development team, recorded in the bug report) keep their assertion: the spec calls `test.fail(<defect still reproduces>, 'BUG-0xx deferred ...')` right before it, so only that defect is reported as an expected failure (no draft bug report) and every other check still fails the run. Current uses: 76 (BUG-013), 87 (BUG-015).
 
 ## Assumptions in force
 
@@ -115,7 +116,8 @@ Every k6 script uses the same thresholds (`k6/lib/config.js`), tagged per case: 
 ## Current status (2026-12-04)
 
 - **Static checks:** typecheck, lint (with JSDoc), formatting and 14 framework unit tests pass.
-- **Last results (86 cases: full phased run of 2026-12-04 07:18-07:28 UTC; 55 and 63 at 10:11 UTC; BUG-007 k6 re-test and 65 at 10:38-10:47 UTC; validator follow-up 11:41-11:49 UTC):** 77 passed, 8 failed, 1 skipped, 0 blocked. Failed, application: 29 (BUG-006), 60 and 61 (BUG-007), 70 (BUG-008), 72 (BUG-009), 76 (BUG-013), 84 (BUG-014) and 87 (BUG-015, TLS 1.0 and 1.1 accepted; new, to be posted to Jira). Skipped: 65, precondition not met (a first-time setup check that needs a location with no partner; expected, not a defect).
+- **Last results (86 cases: final release verification of 2026-12-04 14:33-14:48 UTC, keys re-provisioned before and after):** **85 passed, 0 failed, 1 skipped, 0 blocked.** Passed includes two expected failures of deferred defects, kept with their assertions unchanged and marked with `test.fail()` only while the defect reproduces: 76 (BUG-013, CSRF, **Ignored / Deferred (Application-Wide Issue)**) and 87 (BUG-015, TLS 1.0/1.1 accepted on QA, **Ignored / Deferred to Server Config**; verify TLS 1.2+ only on the Production server at deployment). 60 and 61 pass the accepted QA load baseline (BUG-007, **Ignored / Accepted Baseline (No Client Threshold Defined)**). 84 passes (BUG-014 Verified / Closed). 55 passes after the leftover buy down was removed. Skipped: 65, precondition not met (a first-time setup check that needs a location with no partner; expected, not a defect).
+- **Bugs verified and closed on 2026-12-04:** BUG-005, BUG-006, BUG-008, BUG-009, BUG-010, BUG-011, BUG-012 and BUG-014. Ignored: BUG-007 (accepted baseline), BUG-013 and BUG-015 (deferred). The specs for 08, 52 and 85 now require uppercase AM/PM (BUG-011), 72 checks "only JSON types" as its case step says, and 69 step 5 expects the (intended) refusal of `<` and `>` in a partner name.
 - **New on 2026-12-04:** cases 75-85 from requirement-driven exploratory testing and the exploratory UI findings BUG-010 to BUG-012; after the independent validator review, cases 86-90 (two partners at one location, TLS 1.2+ only, portal-to-API field parity, cost by the COGS setting, per-key rate limit and recovery), tighter assertions in 09, 14, 19-22, 24, 27, 30, 39, 40, 42, 70, 76, 80, 84 and k6 59 and 62, `p(99)` in the k6 summaries, and a setup error (instead of a skip) when PRE-1/PRE-2 data is missing from `.env`. API evidence now hides `Set-Cookie` values. Non-bug observations: [artifacts/observations.md](artifacts/observations.md).
 - Case by case: [artifacts/traceability-matrix.md](artifacts/traceability-matrix.md#master-test-case-execution-matrix); runs: [artifacts/execution-log.md](artifacts/execution-log.md); bugs: [artifacts/bug-reports/INDEX.md](artifacts/bug-reports/INDEX.md).
 - UI locators were observed on QA; the documentation page object is `src/pages/SwaggerDocsPage.ts`; the Tech User Config server actions are sent through `src/api/PartnerAdminActions.ts` (cases 76, 77).

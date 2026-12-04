@@ -38,7 +38,8 @@ export default class BugReportReporter implements Reporter {
    */
   onTestEnd(test: TestCase, result: TestResult): void {
     const failed = result.status === 'failed' || result.status === 'timedOut';
-    if (!failed || result.retry < test.retries) return;
+    // An expected failure (test.fail() for a deferred, known bug) is not a new finding: no draft.
+    if (!failed || result.status === test.expectedStatus || result.retry < test.retries) return;
 
     const tcId = extractTcIds(test.title)[0] ?? 'UNMAPPED';
     const meta = getTestCase(tcId);

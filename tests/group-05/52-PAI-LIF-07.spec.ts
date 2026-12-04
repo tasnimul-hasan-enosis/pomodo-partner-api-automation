@@ -17,7 +17,7 @@ test(tc('52-PAI-LIF-07'), async ({ freshPartner, partnerApi, techUi }) => {
 
   // Step 6: Reload, open the API tab and read Last Used; it now shows a recent date and time.
   await techUi.reloadApiTab();
-  await expect(await freshPartner.lastUsed()).toHaveText(/\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2}:\d{2} [ap]m/);
+  await expect(await freshPartner.lastUsed()).toHaveText(/\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2}:\d{2} [AP]M/);
 
   // Step 7: Remove the partner again.
   await freshPartner.remove(true);

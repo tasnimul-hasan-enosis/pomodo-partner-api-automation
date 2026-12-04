@@ -2,7 +2,7 @@
 // 50 stores (one API key each) pull inventory at the same time.
 //   STORES=50          number of virtual stores (keys are reused when API_KEYS has fewer)
 //   SPREAD_SECONDS=0   0 = everybody at once (worst case); above 0 = random start inside that window.
-// Thresholds: Q-14 (industry-standard values, k6/lib/config.js loadThresholds). CPU and bandwidth are read in Azure Monitor for the cost estimate.
+// Thresholds: accepted QA baseline for latency, Q-14 for errors and checks (k6/lib/config.js loadThresholds; BUG-007). CPU and bandwidth are read in Azure Monitor for the cost estimate.
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { INVENTORY_URL, keyList, loadThresholds, params, QA_OPTIONS } from '../lib/config.js';
@@ -18,7 +18,7 @@ export const options = {
   scenarios: {
     stores: { executor: 'per-vu-iterations', vus: STORES, iterations: 1, maxDuration: '10m' },
   },
-  // Q-14: industry-standard thresholds (p95 < 2 s, p99 < 5 s, < 1% failed requests, > 99% passed checks).
+  // Accepted QA baseline (BUG-007): p95 < 15 s, p99 < 20 s; Q-14: < 1% failed requests, > 99% passed checks.
   thresholds: loadThresholds(TC),
 };
 

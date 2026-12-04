@@ -36,6 +36,9 @@ test(tc('72-PAI-TAB-15'), async ({ techUi }) => {
   ]);
 
   // Step 6: The Response content type list offers only JSON types (the API answers JSON also when XML is asked for).
-  await expect(docs.responseContentTypeOptions).toHaveText(['application/json', 'text/json']);
+  await expect(docs.responseContentTypeOptions).not.toHaveCount(0);
+  const contentTypes = await docs.responseContentTypeOptions.allInnerTexts();
+  expect(contentTypes.map((t) => t.trim())).toContain('application/json');
+  expect(contentTypes.map((t) => t.trim()).filter((t) => !/^(application|text)\/json$/.test(t))).toEqual([]);
   await docs.page.close();
 });

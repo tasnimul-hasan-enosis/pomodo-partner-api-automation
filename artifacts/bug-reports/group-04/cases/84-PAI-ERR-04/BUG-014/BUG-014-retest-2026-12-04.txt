@@ -1,0 +1,22 @@
+BUG-014 re-test on QA, 2026-12-04 (after the development team reported the fix deployed)
+Case 84-PAI-ERR-04, Playwright "api" project. Runs: 12:52 UTC, 12:54 UTC (R1) and 13:09 UTC (single re-run). Same result each time.
+Sanitized: no API key value, cookie value or .env value is recorded. The key header is shown as <hidden>.
+
+Step 1 (no key)
+  Request:  GET https://qa.pomodocloud.com/api/v1/partners/inventory?search=%3Cscript%3E
+  Response: HTTP 500, Content-Type: text/html; charset=utf-8
+  Expected: below 500 (401), Content-Type application/json, body {"error":{"code":"...","message":"..."}}
+
+Step 2 (valid key of retailer A)
+  Request:  GET https://qa.pomodocloud.com/api/v1/partners/inventory?search=%3Cscript%3E
+            X-Api-Key: <hidden>
+  Response: HTTP 500, Content-Type: text/html; charset=utf-8
+  Expected: below 500, Content-Type application/json, the {count, products} wrapper or a 400 {"error":{...}} body
+
+Body of both responses (excerpt, unchanged from the original report):
+  <title>A potentially dangerous Request.QueryString value was detected from the client (search=&quot;&lt;script&gt;&quot;).</title>
+  ... An unhandled exception was generated during the execution of the current web request ...
+  <b>Stack Trace:</b> ...
+  <b>Version Information:</b>&nbsp;Microsoft .NET Framework Version:4.0.30319; ASP.NET Version:4.8.9282.0
+
+Result: Open (Re-test Failed). The fix is not effective on QA.

@@ -35,7 +35,7 @@
     "Q-14": {
       "type": "query",
       "status": "resolved",
-      "description": "Load thresholds. Answered: no client numbers were given, so industry-standard k6 thresholds apply to the 50/100-store load runs (60, 61): http_req_duration p(95)<2000 and p(99)<5000 ms, http_req_failed rate<0.01, checks rate>0.99 (k6/lib/config.js LOAD_THRESHOLDS). Azure CPU and bandwidth are recorded for the cost estimate only; no numeric limit is agreed."
+      "description": "Load thresholds. Answered: no client numbers were given. Industry-standard targets p(95)<2000 and p(99)<5000 ms are kept for reference (k6/lib/config.js Q14_TARGET_MS); since 2026-12-04 (BUG-007 Ignored / Accepted Baseline) the 50/100-store runs (60, 61) gate on the accepted QA baseline p(95)<15000 and p(99)<20000 ms (LOAD_BASELINE_MS) plus http_req_failed rate<0.01 and checks rate>0.99. Azure CPU and bandwidth are recorded for the cost estimate only; no numeric limit is agreed."
     },
     "Q-15": {
       "type": "query",

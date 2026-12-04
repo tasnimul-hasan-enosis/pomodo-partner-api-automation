@@ -18,7 +18,7 @@ test(tc('85-PAI-LIF-08'), async ({ techUi, partnerApi }) => {
 
   // Step 2: Read Last Used of Partner Disabled QA; Never or a date and time.
   const before = (await (await panel.lastUsed()).textContent())?.trim() ?? '';
-  expect(before).toMatch(/^(Never|\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2}:\d{2} [ap]m)$/i);
+  expect(before).toMatch(/^(Never|\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2}:\d{2} [AP]M)$/);
 
   // Step 3: Send the GET request with API_KEY_PARTNER_DISABLED; HTTP 403.
   expect((await partnerApi.getInventory({ apiKey: key })).status).toBe(403);

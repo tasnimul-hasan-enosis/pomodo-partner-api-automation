@@ -10,7 +10,7 @@ test(tc('08-PAI-KEY-01'), async ({ freshPartner }) => {
   expect(await freshPartner.isKeyMasked()).toBe(true);
 
   // Step 4: Created On shows a date and time; Last Used reads Never.
-  await expect(await freshPartner.createdOn()).toHaveText(/\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2}:\d{2} [ap]m/);
+  await expect(await freshPartner.createdOn()).toHaveText(/\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2}:\d{2} [AP]M/);
   await expect(await freshPartner.lastUsed()).toHaveText('Never');
 
   // Step 5: Show, Regenerate and Revoke are offered; Generate Key is no longer shown.

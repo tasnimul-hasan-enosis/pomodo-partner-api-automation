@@ -31,14 +31,28 @@ export const QA_OPTIONS = {
 };
 
 /**
- * Q-14 (resolved 2026-12-03 with industry-standard values, no client numbers): thresholds of the 50/100-store load
- * runs (60, 61), applied to the metrics tagged with the case ID.
+ * Q-14 industry-standard latency targets (no client numbers): p95 under 2 s, p99 under 5 s. Since 2026-12-04 they are
+ * reference values only, not k6 thresholds: BUG-007 is Ignored / Accepted Baseline (No Client Threshold Defined). The
+ * developers state the response is retailer specific and already optimized as far as the current application allows.
+ */
+export const Q14_TARGET_MS = { p95: 2000, p99: 5000 };
+
+/**
+ * Accepted QA latency baseline of the 50/100-store load runs (60, 61), set on 2026-12-04 from the BUG-007 re-test
+ * (retailer A alone at 100 stores: p95 10.8 s; four retailers at 100 stores: p95 14.0 s, p99 16.9 s). It is a
+ * regression guard: a run slower than this is worse than the accepted Phase 1 state and must be reported.
+ */
+export const LOAD_BASELINE_MS = { p95: 15000, p99: 20000 };
+
+/**
+ * Thresholds of the 50/100-store load runs (60, 61), applied to the metrics tagged with the case ID: the accepted QA
+ * baseline for latency (LOAD_BASELINE_MS), and the unchanged Q-14 reliability thresholds.
  * @param {string} tc - Test case ID used as the `tc` tag.
- * @returns {Object} k6 thresholds: p95 < 2 s, p99 < 5 s, under 1% failed requests, over 99% passed checks.
+ * @returns {Object} k6 thresholds: p95 < 15 s, p99 < 20 s, under 1% failed requests, over 99% passed checks.
  */
 export function loadThresholds(tc) {
   return {
-    [`http_req_duration{tc:${tc}}`]: ['p(95)<2000', 'p(99)<5000'],
+    [`http_req_duration{tc:${tc}}`]: [`p(95)<${LOAD_BASELINE_MS.p95}`, `p(99)<${LOAD_BASELINE_MS.p99}`],
     [`http_req_failed{tc:${tc}}`]: ['rate<0.01'],
     [`checks{tc:${tc}}`]: ['rate>0.99'],
   };

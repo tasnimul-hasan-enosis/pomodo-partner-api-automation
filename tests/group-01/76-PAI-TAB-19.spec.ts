@@ -18,6 +18,10 @@ test(tc('76-PAI-TAB-19'), async ({ techUi, techPage, tempPartners }) => {
   const res = await fromAnotherSite.send('AddApiPartner', { partnerName: name });
   expect(res.status, 'the Add Partner action exists (the request reached it)').not.toBe(404);
   expect(res.Message ?? '', 'the answer is not the sign-in page').not.toMatch(/<form[^>]*Account\/Login|Sign In|Log In/i);
+  // BUG-013 is Ignored / Deferred (application-wide CSRF issue, fixed outside Phase 1). The assertion below is unchanged:
+  // while the cross-site request is still carried out, the test is reported as an expected failure (it does not fail the
+  // Phase 1 suite). Every other check of this case still fails the run. Once CSRF protection exists, the test passes normally.
+  test.fail(res.Success !== false, 'BUG-013 deferred (application-wide CSRF issue): the cross-site Add Partner request was carried out');
   expect(res.Success, `HTTP ${res.status}: the request from another site was carried out`).toBe(false);
 
   // Step 3: Reload and open the API tab again; no QA Csrf Check panel is shown.
