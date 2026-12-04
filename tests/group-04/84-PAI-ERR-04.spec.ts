@@ -1,4 +1,4 @@
-import { errorSchema } from '../../src/api/inventory.schema';
+import { errorSchema, inventoryResponseSchema } from '../../src/api/inventory.schema';
 import { schemaErrors } from '../../src/api/schema';
 import { env } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
@@ -15,12 +15,18 @@ test(tc('84-PAI-ERR-04'), async ({ partnerApi }) => {
   expect.soft(noKey.status).toBeLessThan(500);
   expect.soft(noKey.headers['content-type'] ?? '').toContain('application/json');
   expect.soft(schemaErrors(noKey.body, errorSchema)).toEqual([]);
-  expect.soft(typeof noKey.body === 'string' ? noKey.body : '').not.toMatch(errorPage);
+  expect.soft(typeof noKey.body === 'string' ? noKey.body : JSON.stringify(noKey.body?.error ?? '')).not.toMatch(errorPage);
 
   // Step 2: Send the same request with API_KEY_A; below 500 and a JSON body (wrapper or error shape), no error page.
   const withKey = await partnerApi.getInventory({ apiKey: env.apiKeys.a, query: { search: '<script>' } });
   expect.soft(withKey.status).toBeLessThan(500);
   expect.soft(withKey.headers['content-type'] ?? '').toContain('application/json');
-  expect.soft(typeof withKey.body).toBe('object');
-  expect.soft(typeof withKey.body === 'string' ? withKey.body : '').not.toMatch(errorPage);
+  // The body must follow one documented contract: the {count, products} wrapper (the parameter ignored, as in 78) or
+  // the {error:{code,message}} shape (a client error). The list shows the problems against the closer contract.
+  const wrapperProblems = schemaErrors(withKey.body, inventoryResponseSchema);
+  const errorProblems = schemaErrors(withKey.body, errorSchema);
+  expect
+    .soft(wrapperProblems.length === 0 || errorProblems.length === 0 ? [] : withKey.status < 400 ? wrapperProblems : errorProblems)
+    .toEqual([]);
+  expect.soft(typeof withKey.body === 'string' ? withKey.body : JSON.stringify(withKey.body?.error ?? '')).not.toMatch(errorPage);
 });

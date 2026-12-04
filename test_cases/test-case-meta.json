@@ -545,6 +545,36 @@
       "priority": "P2",
       "requirement": "Logging and support: Last Used shows the last successful use",
       "blockedBy": []
+    },
+    "86-PAI-LIF-09": {
+      "layer": "E2E",
+      "priority": "P1",
+      "requirement": "API keys: two partners at one location get different keys; turning one off never affects the other",
+      "blockedBy": []
+    },
+    "87-PAI-SEC-03": {
+      "layer": "API",
+      "priority": "P1",
+      "requirement": "Security: HTTPS/TLS 1.2+ only",
+      "blockedBy": []
+    },
+    "88-PAI-MAP-01": {
+      "layer": "E2E",
+      "priority": "P2",
+      "requirement": "Data mapping: item_code, description, extended_description, department, category, package_size values",
+      "blockedBy": []
+    },
+    "89-PAI-MAP-02": {
+      "layer": "E2E",
+      "priority": "P2",
+      "requirement": "Data mapping: cost by COGS type (Q-10)",
+      "blockedBy": []
+    },
+    "90-PAI-PRF-07": {
+      "layer": "PERF",
+      "priority": "P2",
+      "requirement": "Security: rate limit 60 per minute per key (isolation and recovery)",
+      "blockedBy": []
     }
   }
 }

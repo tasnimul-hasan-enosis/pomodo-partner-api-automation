@@ -31,6 +31,18 @@ export interface CallRecord {
 }
 
 /**
+ * Hides the values of a Set-Cookie header (session cookies must never reach evidence files); names and attributes stay.
+ * @param header - The Set-Cookie header value; several cookies are separated by new lines.
+ * @returns The header with every cookie value replaced by "<redacted>", for example "ASP.NET_SessionId=<redacted>; path=/".
+ */
+export function redactCookies(header: string): string {
+  return header
+    .split('\n')
+    .map((cookie) => cookie.replace(/^(\s*[^=;\s]+)=[^;]*/, '$1=<redacted>'))
+    .join('\n');
+}
+
+/**
  * Hides most of a secret value.
  * @param value - The secret, for example an API key.
  * @returns The first four characters followed by "(redacted)", or "***" for short values.
@@ -90,7 +102,7 @@ export class PartnerApiClient {
       request: [`${opts.method ?? 'GET'} ${url}${shownQuery ? `?${shownQuery}` : ''}`, ...shownHeaders].join('\n'),
       response: [
         `HTTP ${res.status()} ${res.statusText()} (${durationMs} ms)`,
-        ...Object.entries(res.headers()).map(([k, v]) => `${k}: ${v}`),
+        ...Object.entries(res.headers()).map(([k, v]) => `${k}: ${/^set-cookie$/i.test(k) ? redactCookies(v) : v}`),
         '',
         text.length > 3000 ? `${text.slice(0, 3000)}\n…(truncated, ${text.length} characters)` : text,
       ].join('\n'),

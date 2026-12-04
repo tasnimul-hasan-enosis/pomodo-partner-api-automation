@@ -1,12 +1,13 @@
 import type { InventoryResponse } from '../../src/api/types';
-import { env } from '../../src/config/env';
+import { env, requireValue } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
 // Needs COMMITTED_PRODUCT_ID in .env (PRE-2: product of retailer A with an open commitment). Commitments come from orders
 // and cannot be typed in Inventory > Products, so the existing commitment is read. The productUi fixture restores Qty On Hand.
 test(tc('56-PAI-FRS-04'), async ({ partnerApi, productUi }) => {
-  test.skip(!env.products.committedId, 'COMMITTED_PRODUCT_ID is not set in .env');
+  // SETUP (not a case step): the prerequisite data of PRE-1/PRE-2 must be in .env; an empty value stops with an error naming it.
+  requireValue('COMMITTED_PRODUCT_ID', env.products.committedId);
 
   // Step 1: In Inventory > Products set Qty On Hand of the QA committed product to 20 and note Qty Committed; both are saved.
   await productUi.open(env.products.committedId);

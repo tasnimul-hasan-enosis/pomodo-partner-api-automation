@@ -13,6 +13,8 @@ test(tc('14-PAI-INF-03'), async ({ nonTechUi }) => {
   await expect(apiInfo.managementControls).toHaveCount(0);
   await expect(panel.statusToggle).toBeDisabled();
   await expect(panel.endpoint('Inventory')).toBeDisabled();
+  await expect(panel.endpoint('Customers')).toBeDisabled();
+  await expect(panel.endpoint('Transactions')).toBeDisabled();
 
   // Step 3: The note tells the Non-Tech User to contact Pomodo support.
   await expect(apiInfo.contactSupportNote).toBeVisible();

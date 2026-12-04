@@ -1,11 +1,12 @@
 import type { InventoryResponse } from '../../src/api/types';
-import { env } from '../../src/config/env';
+import { env, requireValue } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
 // Needs NO_TAX_PRODUCT_ID in .env (PRE-2).
 test(tc('25-PAI-TAX-02'), async ({ partnerApi }) => {
-  test.skip(!env.products.noTaxId, 'NO_TAX_PRODUCT_ID is not set in .env');
+  // SETUP (not a case step): the prerequisite data of PRE-1/PRE-2 must be in .env; an empty value stops with an error naming it.
+  requireValue('NO_TAX_PRODUCT_ID', env.products.noTaxId);
 
   // Step 1: Send the GET request with API_KEY_A.
   const res = await partnerApi.getInventory<InventoryResponse>({ apiKey: env.apiKeys.a });

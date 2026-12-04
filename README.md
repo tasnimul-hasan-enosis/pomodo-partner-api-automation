@@ -1,15 +1,15 @@
 # Pomodo Partner API: automation suite
 
-Automation for the **City Hive integration, Inventory API** (`GET /api/v1/partners/inventory`) and its two admin screens, plus the Partner API documentation page (Swagger UI). **81 test cases**, automated with **Playwright** (UI, API and end-to-end) and **k6** (performance).
+Automation for the **City Hive integration, Inventory API** (`GET /api/v1/partners/inventory`) and its two admin screens, plus the Partner API documentation page (Swagger UI). **86 test cases**, automated with **Playwright** (UI, API and end-to-end) and **k6** (performance).
 
 > New here? Read [`test-management/WORKFLOW.md`](test-management/WORKFLOW.md) first. It explains the structure, the ID rule, the roles and what to do in each situation. When a query is answered, follow [`test-management/query-answers-guide.md`](test-management/query-answers-guide.md).
 
 | Layer       | Cases | Tool                              | Where                              |
 | ----------- | ----- | --------------------------------- | ---------------------------------- |
 | UI          | 29    | Playwright (Chromium)             | `tests/group-01`, `tests/group-02` |
-| API         | 34    | Playwright request (no browser)   | `tests/group-03`, `tests/group-04` |
-| End to end  | 12    | Playwright (UI action, API check) | `tests/group-05`                   |
-| Performance | 6     | k6                                | `k6/group-06`                      |
+| API         | 35    | Playwright request (no browser)   | `tests/group-03`, `tests/group-04` |
+| End to end  | 15    | Playwright (UI action, API check) | `tests/group-05`                   |
+| Performance | 7     | k6                                | `k6/group-06`                      |
 
 ```text
 test_cases/       the cases (Test-Cases.md), their metadata and the open blockers
@@ -24,7 +24,7 @@ artifacts/        run output and records (traceability matrix, group records, re
 ## How it works
 
 - `test_cases/Test-Cases.md` is the single source of truth. Every spec builds its title from it with `tc('<case-id>')`.
-- Each case has blockers: a feature (`FEAT-API`, `FEAT-UI`), open queries (`Q-xx`) and test-data decisions (`TD-xx`). They are listed in `test_cases/blockers.json`. A case runs only when all its blockers are `resolved`; otherwise it is **skipped with the reason**. **As of 2026-12-04 no case is blocked**; cases whose `.env` test data is empty stop with a setup error or skip with the variable name (today none: every PRE-1/PRE-2 value is set).
+- Each case has blockers: a feature (`FEAT-API`, `FEAT-UI`), open queries (`Q-xx`) and test-data decisions (`TD-xx`). They are listed in `test_cases/blockers.json`. A case runs only when all its blockers are `resolved`; otherwise it is **skipped with the reason**. **As of 2026-12-04 no case is blocked**; cases whose `.env` test data is empty stop with a setup error that names the variable (today none: every PRE-1/PRE-2 value is set).
 - A failed test writes a **draft** bug report with evidence (UI: screenshot, video, trace; API: the exact request and response with the key hidden; k6: the failed thresholds). A person classifies the draft (app bug, test problem, environment, data) before posting to Jira by hand.
 - Case IDs run 01-85 (75-85 added on 2026-12-04 from requirement-driven exploratory testing). 37-PAI-ACC-03 was removed on 2026-12-03 (there is no platform-level partner disable); its ID is retired (OOS-4) and never reused.
 - `npm run sync` rebuilds `artifacts/traceability-matrix.md` (status, automation and last result of every case). It keeps the hand-maintained **Master Test Case Execution Matrix** below the marker `<!-- manual-section: kept by npm run sync -->`. It never edits `Test-Cases.md`.
@@ -52,15 +52,15 @@ Quality gates: `npm run lint` (includes the JSDoc rule), `npm run format:check`,
 
 Copy `.env.example` to `.env` and fill it in. Values are secrets or QA test data: never print them, paste them into reports, or commit `.env`. Read only by `src/config/env.ts` (Playwright) and `k6/lib/config.js` (k6).
 
-| Group                    | Variables                                                                                                                                                                                                                                          | Used by                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Application              | `BASE_URL`, `API_BASE_URL`, `LOGIN_PATH`, `TECH_CONFIG_PATH`, `COMPANY_DETAILS_PATH`                                                                                                                                                               | all                                           |
-| QA users                 | `TECH_SUPPORT_USER` (retailer A), `NON_TECH_USER`, `TECH_SUPPORT_B_USER` (retailer B), `TECH_SUPPORT_MASTER_USER`, `TECH_SUPPORT_LOCATION_A_USER`, `TECH_SUPPORT_LOCATION_B_USER` (multi-location retailer, case 63), `QA_LOGIN_PASSWORD` (shared) | login setup, `scripts/provision-test-keys.ts` |
-| Partner                  | `PARTNER_NAME` (City Hive), `INVENTORY_CACHE_TTL_SECONDS` (Q-09)                                                                                                                                                                                   | UI, E2E                                       |
-| API keys (PRE-1)         | `API_KEY_A`, `API_KEY_B`, `API_KEY_LOCATION_A`, `API_KEY_LOCATION_B`, `API_KEY_REVOKED`, `API_KEY_PARTNER_DISABLED`, `API_KEY_ENDPOINT_DISABLED`, `API_KEY_RATE_LIMIT`                                                                             | API cases, 74                                 |
-| Product IDs (PRE-2)      | `NO_TAX_PRODUCT_ID`, `FLAT_TAX_PRODUCT_ID`, `INACTIVE_PRODUCT_ID`, `NON_POSITIVE_QTY_PRODUCT_ID`, `SHARED_PRODUCT_ID`, `COMMITTED_PRODUCT_ID`, `RETAILER_B_ONLY_PRODUCT_ID`, `EXPECTED_PRICE_LEVEL_IDS`                                            | API and E2E cases                             |
-| Multi-location (case 63) | `LOCATION_SHARED_PRODUCT_ID`, `LOCATION_PRICE_LEVEL_ID`, `LOCATION_A_PRICE`, `LOCATION_B_PRICE`                                                                                                                                                    | 63                                            |
-| k6                       | `API_KEY_5000` (57, 58), `API_KEYS` (comma-separated, one per simulated store; 60, 61); optional `STORES`, `SPREAD_SECONDS`                                                                                                                        | k6                                            |
+| Group                    | Variables                                                                                                                                                                                                                                           | Used by                                       |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Application              | `BASE_URL`, `API_BASE_URL`, `LOGIN_PATH`, `TECH_CONFIG_PATH`, `COMPANY_DETAILS_PATH`                                                                                                                                                                | all                                           |
+| QA users                 | `TECH_SUPPORT_USER` (retailer A), `NON_TECH_USER`, `TECH_SUPPORT_B_USER` (retailer B), `TECH_SUPPORT_MASTER_USER`, `TECH_SUPPORT_LOCATION_A_USER`, `TECH_SUPPORT_LOCATION_B_USER` (multi-location retailer, case 63), `QA_LOGIN_PASSWORD` (shared)  | login setup, `scripts/provision-test-keys.ts` |
+| Partner                  | `PARTNER_NAME` (City Hive), `INVENTORY_CACHE_TTL_SECONDS` (Q-09)                                                                                                                                                                                    | UI, E2E                                       |
+| API keys (PRE-1)         | `API_KEY_A`, `API_KEY_B`, `API_KEY_LOCATION_A`, `API_KEY_LOCATION_B`, `API_KEY_REVOKED`, `API_KEY_PARTNER_DISABLED`, `API_KEY_ENDPOINT_DISABLED`, `API_KEY_RATE_LIMIT`                                                                              | API cases, 74                                 |
+| Product IDs (PRE-2)      | `NO_TAX_PRODUCT_ID`, `FLAT_TAX_PRODUCT_ID`, `INACTIVE_PRODUCT_ID`, `NON_POSITIVE_QTY_PRODUCT_ID` with its portal quantity `NON_POSITIVE_QTY`, `SHARED_PRODUCT_ID`, `COMMITTED_PRODUCT_ID`, `RETAILER_B_ONLY_PRODUCT_ID`, `EXPECTED_PRICE_LEVEL_IDS` | API and E2E cases                             |
+| Multi-location (case 63) | `LOCATION_SHARED_PRODUCT_ID`, `LOCATION_PRICE_LEVEL_ID`, `LOCATION_A_PRICE`, `LOCATION_B_PRICE`                                                                                                                                                     | 63                                            |
+| k6                       | `API_KEY_5000` (57, 58), `API_KEYS` (comma-separated, one per simulated store; 60, 61; its first key is the second key of the location in 90); optional `STORES`, `SPREAD_SECONDS`                                                                  | k6                                            |
 
 `npx tsx scripts/provision-test-keys.ts <steps>` creates the PRE-1 keys in the UI and writes them into `.env` without printing them (steps: `city-hive`, `extras`, `retailer-b`, `locations`, `remove-extras`).
 
@@ -73,9 +73,9 @@ UI/E2E cases that remove City Hive revoke `API_KEY_A`, and 65-PAI-TAB-09 needs a
 PW_BLOB=r1 PWTEST_BLOB_DO_NOT_REMOVE=1 npx playwright test --project=api
 
 # R2: UI cases that keep City Hive (they only add and remove their own QA partners), the product E2E cases and 85 (needs the dedicated partners)
-PW_BLOB=r2 PWTEST_BLOB_DO_NOT_REMOVE=1 npx playwright test --project=chromium   01-PAI-TAB-01 12-PAI 13-PAI 14-PAI 15-PAI 66-PAI 67-PAI 68-PAI 69-PAI 70-PAI 71-PAI 72-PAI 73-PAI 74-PAI 75-PAI 76-PAI 77-PAI 53-PAI 54-PAI 55-PAI 56-PAI 85-PAI
+PW_BLOB=r2 PWTEST_BLOB_DO_NOT_REMOVE=1 npx playwright test --project=chromium   01-PAI-TAB-01 12-PAI 13-PAI 14-PAI 15-PAI 66-PAI 67-PAI 68-PAI 69-PAI 70-PAI 71-PAI 72-PAI 73-PAI 74-PAI 75-PAI 76-PAI 77-PAI 53-PAI 54-PAI 55-PAI 56-PAI 85-PAI 86-PAI 88-PAI 89-PAI
 
-# R3: k6 (needs the k6 binary); 61 also with STORES=10 and STORES=50
+# R3: k6 (needs the k6 binary); 61 also with STORES=10 and STORES=50. 90 runs last (sorted) and needs a minute after 59 (same key)
 npm run test:perf
 
 # R4: remove the dedicated partners, then the cases that add/remove City Hive
@@ -83,7 +83,7 @@ npx tsx scripts/provision-test-keys.ts remove-extras
 PW_BLOB=r4 PWTEST_BLOB_DO_NOT_REMOVE=1 npx playwright test --project=chromium   02-PAI 03-PAI 04-PAI 05-PAI 06-PAI 07-PAI 08-PAI 09-PAI 10-PAI 11-PAI 64-PAI 65-PAI 46-PAI 47-PAI 48-PAI 49-PAI 50-PAI 51-PAI 52-PAI
 
 # Afterwards: restore the keys of retailer A, then merge the reports
-npx tsx scripts/provision-test-keys.ts city-hive extras retailer-b
+npx tsx scripts/provision-test-keys.ts city-hive extras retailer-b locations
 npx playwright merge-reports -c playwright.config.ts artifacts/test-results/blob
 npm run bugs:k6 && npm run sync
 ```
@@ -114,9 +114,9 @@ Every k6 script uses the same thresholds (`k6/lib/config.js`), tagged per case: 
 
 ## Current status (2026-12-04)
 
-- **Static checks:** typecheck, lint (with JSDoc), formatting and 12 framework unit tests pass.
-- **Last results (81 cases: full phased run of 2026-12-04 07:18-07:28 UTC; 55 and 63 at 10:11 UTC; BUG-007 k6 re-test and 65 at 10:38-10:47 UTC):** 73 passed, 7 failed, 1 skipped, 0 blocked. Failed, application, all open bugs posted to Jira: 29 (BUG-006), 60 and 61 (BUG-007), 70 (BUG-008), 72 (BUG-009), 76 (BUG-013, cross-site request forgery on the API tab actions), 84 (BUG-014, 500 error page for a query string with markup). Skipped: 65, precondition not met (a first-time setup check that needs a location with no partner; retailer A has partners, so this is expected, not a defect). BUG-007 re-test: one retailer at 50/100 stores p95 7.35 s / 10.79 s, four retailers at once 7.81 s / 14.04 s with every retailer slowed alike (global server saturation, not per-retailer contention). 55 drives Inventory > Buy Down/Price Changes (`src/pages/BuyDownPage.ts`, `buyDownUi` fixture); 63 runs on the multi-location QA retailer (`provision-test-keys.ts locations`).
-- **New on 2026-12-04:** cases 75-85 from requirement-driven exploratory testing (duplicate names, CSRF, Non-Tech server-side access, query parameters, Accept, unique ids, key header variants, malformed keys, unsupported methods, markup in the query string, Last Used after a refused call) and the exploratory UI findings BUG-010 (blank hover on disabled buttons), BUG-011 (lowercase am/pm) and BUG-012 (banner wording).
+- **Static checks:** typecheck, lint (with JSDoc), formatting and 14 framework unit tests pass.
+- **Last results (86 cases: full phased run of 2026-12-04 07:18-07:28 UTC; 55 and 63 at 10:11 UTC; BUG-007 k6 re-test and 65 at 10:38-10:47 UTC; validator follow-up 11:41-11:49 UTC):** 77 passed, 8 failed, 1 skipped, 0 blocked. Failed, application: 29 (BUG-006), 60 and 61 (BUG-007), 70 (BUG-008), 72 (BUG-009), 76 (BUG-013), 84 (BUG-014) and 87 (BUG-015, TLS 1.0 and 1.1 accepted; new, to be posted to Jira). Skipped: 65, precondition not met (a first-time setup check that needs a location with no partner; expected, not a defect).
+- **New on 2026-12-04:** cases 75-85 from requirement-driven exploratory testing and the exploratory UI findings BUG-010 to BUG-012; after the independent validator review, cases 86-90 (two partners at one location, TLS 1.2+ only, portal-to-API field parity, cost by the COGS setting, per-key rate limit and recovery), tighter assertions in 09, 14, 19-22, 24, 27, 30, 39, 40, 42, 70, 76, 80, 84 and k6 59 and 62, `p(99)` in the k6 summaries, and a setup error (instead of a skip) when PRE-1/PRE-2 data is missing from `.env`. API evidence now hides `Set-Cookie` values. Non-bug observations: [artifacts/observations.md](artifacts/observations.md).
 - Case by case: [artifacts/traceability-matrix.md](artifacts/traceability-matrix.md#master-test-case-execution-matrix); runs: [artifacts/execution-log.md](artifacts/execution-log.md); bugs: [artifacts/bug-reports/INDEX.md](artifacts/bug-reports/INDEX.md).
 - UI locators were observed on QA; the documentation page object is `src/pages/SwaggerDocsPage.ts`; the Tech User Config server actions are sent through `src/api/PartnerAdminActions.ts` (cases 76, 77).
 - **k6 note:** the summary helper imports a text formatter from `https://jslib.k6.io`; the run needs internet access to that host.

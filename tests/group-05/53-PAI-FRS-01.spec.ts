@@ -1,11 +1,12 @@
 import type { InventoryResponse } from '../../src/api/types';
-import { env } from '../../src/config/env';
+import { env, requireValue } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
 // Q-09: no response cache, so the change shows on the next pull. The productUi fixture restores the quantity afterwards.
 test(tc('53-PAI-FRS-01'), async ({ partnerApi, productUi }) => {
-  test.skip(!env.products.sharedId, 'SHARED_PRODUCT_ID is not set in .env');
+  // SETUP (not a case step): the prerequisite data of PRE-1/PRE-2 must be in .env; an empty value stops with an error naming it.
+  requireValue('SHARED_PRODUCT_ID', env.products.sharedId);
 
   // Step 1: Send the GET request with API_KEY_A and note quantity_on_hand of the QA shared product.
   const first = await partnerApi.getInventory<InventoryResponse>({ apiKey: env.apiKeys.a });

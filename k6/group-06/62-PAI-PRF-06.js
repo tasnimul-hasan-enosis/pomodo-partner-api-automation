@@ -13,13 +13,23 @@ export const options = {
   thresholds: {
     [`http_req_failed{tc:${TC}}`]: ['rate<0.01'],
     [`http_req_duration{tc:${TC}}`]: [`p(95)<${TARGET_MS}`],
+    [`checks{tc:${TC}}`]: ['rate>0.99'],
   },
 };
+
+/**
+ * Stops the run early when API_KEY_A is missing, so an empty key is reported as not run instead of as 401 failures.
+ * @returns {void}
+ * @throws {Error} When API_KEY (API_KEY_A) is empty.
+ */
+export function setup() {
+  if (!__ENV.API_KEY) throw new Error('API_KEY (API_KEY_A) is empty: set API_KEY_A in .env.');
+}
 
 /** One pull followed by a one second pause. */
 export default function () {
   const res = http.get(INVENTORY_URL, params(__ENV.API_KEY, TC));
-  check(res, { 'status is 200': (r) => r.status === 200 });
+  check(res, { 'status is 200': (r) => r.status === 200 }, { tc: TC });
   sleep(1);
 }
 

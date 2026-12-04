@@ -7,6 +7,7 @@ test(tc('80-PAI-FLD-06'), async ({ partnerApi }) => {
   // Step 1: Send the GET request with API_KEY_A; HTTP 200 and a JSON body.
   const res = await partnerApi.getInventory<InventoryResponse>({ apiKey: env.apiKeys.a });
   expect(res.status).toBe(200);
+  expect(res.body.products.length, 'products in the response (an empty catalog would pass every check vacuously)').toBeGreaterThan(0);
   const products = res.body.products;
 
   // Step 2: Look for product ids that appear more than once; none.

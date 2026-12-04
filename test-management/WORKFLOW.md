@@ -131,7 +131,7 @@ Every spec must run on its own, in any order, on any environment, without relyin
 - **One global data module.** URLs, users, API keys and the IDs of prerequisite products live only in `src/config/env.ts` (values from `.env`). Specs read them from `env`; never type them as literals. A different environment is changed in `.env`.
 - **Use existing data when it fits, create it when it does not.** The prerequisite data is described in **Prerequisite Test Data** in `Test-Cases.md`. How it is created (UI, seeding or database) is still open (TD-01); until it is decided the cases that need it stay blocked. When decided, the `TestDataProvider` in `src/testdata/` hides the choice from specs.
 - **Dedicated UI retailer.** UI and end-to-end cases add, enable and remove City Hive. They run on a retailer that no API or performance case uses, otherwise they would revoke keys that other cases rely on.
-- **Rate limit.** The API allows 60 requests per minute per key. The API cases make about 30 calls with `API_KEY_A`; the rate-limit case uses its own key (`API_KEY_RATE_LIMIT`).
+- **Rate limit.** The API allows 60 requests per minute per key. The API cases make about 50 calls with `API_KEY_A`; the rate-limit case uses its own key (`API_KEY_RATE_LIMIT`).
 - **Setup is not a case step.** Mark it `SETUP (not a case step)` in a comment, keep it before step 1, and keep acceptance checks in the UI (UI cases) or in the API response (API cases).
 - **Clean up what you created, restore what you changed.** Remove only what the spec created, also when it fails (the `freshApiTab` fixture does this for the City Hive partner). Never delete data this QA work did not create.
 

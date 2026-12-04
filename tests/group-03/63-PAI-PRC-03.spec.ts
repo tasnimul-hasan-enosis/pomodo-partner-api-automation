@@ -1,20 +1,18 @@
 import type { InventoryResponse } from '../../src/api/types';
-import { env } from '../../src/config/env';
+import { env, requireValue } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
 // Multi-location QA retailer (master account TECH_SUPPORT_MASTER): locations A and B share their products (same id), while
 // each location keeps its own price record per price level. Keys: scripts/provision-test-keys.ts locations.
 test(tc('63-PAI-PRC-03'), async ({ partnerApi }) => {
-  test.skip(
-    !env.apiKeys.locationA ||
-      !env.apiKeys.locationB ||
-      !env.products.locationSharedId ||
-      !env.products.locationPriceLevelId ||
-      !env.products.locationAPrice ||
-      !env.products.locationBPrice,
-    'API_KEY_LOCATION_A, API_KEY_LOCATION_B, LOCATION_SHARED_PRODUCT_ID, LOCATION_PRICE_LEVEL_ID, LOCATION_A_PRICE and LOCATION_B_PRICE must be set in .env',
-  );
+  // SETUP (not a case step): the prerequisite data of PRE-1/PRE-2 must be in .env; an empty value stops with an error naming it.
+  requireValue('API_KEY_LOCATION_A', env.apiKeys.locationA);
+  requireValue('API_KEY_LOCATION_B', env.apiKeys.locationB);
+  requireValue('LOCATION_SHARED_PRODUCT_ID', env.products.locationSharedId);
+  requireValue('LOCATION_PRICE_LEVEL_ID', env.products.locationPriceLevelId);
+  requireValue('LOCATION_A_PRICE', env.products.locationAPrice);
+  requireValue('LOCATION_B_PRICE', env.products.locationBPrice);
 
   // Step 1: Send the inventory request with API_KEY_LOCATION_A, then with API_KEY_LOCATION_B; both are HTTP 200 with the shared product.
   const locationA = await partnerApi.getInventory<InventoryResponse>({ apiKey: env.apiKeys.locationA });

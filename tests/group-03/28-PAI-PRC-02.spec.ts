@@ -1,14 +1,13 @@
 import type { InventoryResponse } from '../../src/api/types';
-import { env } from '../../src/config/env';
+import { env, requireValue } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
 // Needs SHARED_PRODUCT_ID and EXPECTED_PRICE_LEVEL_IDS in .env (PRE-2).
 test(tc('28-PAI-PRC-02'), async ({ partnerApi }) => {
-  test.skip(
-    !env.products.sharedId || !env.products.expectedPriceLevelIds,
-    'SHARED_PRODUCT_ID or EXPECTED_PRICE_LEVEL_IDS is not set in .env',
-  );
+  // SETUP (not a case step): the prerequisite data of PRE-1/PRE-2 must be in .env; an empty value stops with an error naming it.
+  requireValue('SHARED_PRODUCT_ID', env.products.sharedId);
+  requireValue('EXPECTED_PRICE_LEVEL_IDS', env.products.expectedPriceLevelIds);
 
   // Step 1: Send the GET request with API_KEY_A.
   const res = await partnerApi.getInventory<InventoryResponse>({ apiKey: env.apiKeys.a });

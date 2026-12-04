@@ -1,11 +1,12 @@
 import type { InventoryResponse } from '../../src/api/types';
-import { env } from '../../src/config/env';
+import { env, requireValue } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
 // Q-09: no response cache, so the change shows on the next pull. The productUi fixture restores the price afterwards.
 test(tc('54-PAI-FRS-02'), async ({ partnerApi, productUi }) => {
-  test.skip(!env.products.sharedId, 'SHARED_PRODUCT_ID is not set in .env');
+  // SETUP (not a case step): the prerequisite data of PRE-1/PRE-2 must be in .env; an empty value stops with an error naming it.
+  requireValue('SHARED_PRODUCT_ID', env.products.sharedId);
 
   // Step 1: Send the GET request with API_KEY_A and note the price of one price level of the QA shared product.
   // The Base Price has no price level dialog in the UI, so a named price level is used.

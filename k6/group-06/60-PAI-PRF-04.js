@@ -22,7 +22,11 @@ export const options = {
   thresholds: loadThresholds(TC),
 };
 
-/** Stops the run early when no API keys are configured. */
+/**
+ * Stops the run early when no API keys are configured.
+ * @returns {void}
+ * @throws {Error} When API_KEYS is empty.
+ */
 export function setup() {
   if (!keys.length) throw new Error('API_KEYS is empty: provide at least one key (comma separated).');
 }

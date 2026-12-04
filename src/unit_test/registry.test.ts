@@ -11,16 +11,16 @@ import {
   parseMarkdown,
 } from '../testcases/registry';
 
-test('Test-Cases.md has 81 uniquely numbered cases with metadata', () => {
+test('Test-Cases.md has 86 uniquely numbered cases with metadata', () => {
   const cases = loadTestCases(true);
-  assert.equal(cases.length, 81);
-  assert.equal(new Set(cases.map((c) => c.id)).size, 81);
+  assert.equal(cases.length, 86);
+  assert.equal(new Set(cases.map((c) => c.id)).size, 86);
   assert.ok(cases.every((c) => c.steps.length > 0 && c.role && c.precondition));
 });
 
-test('layers add up: 34 API, 29 UI, 12 E2E, 6 PERF', () => {
+test('layers add up: 35 API, 29 UI, 15 E2E, 7 PERF', () => {
   const count = (layer: string) => loadTestCases().filter((c) => c.layer === layer).length;
-  assert.deepEqual([count('API'), count('UI'), count('E2E'), count('PERF')], [34, 29, 12, 6]);
+  assert.deepEqual([count('API'), count('UI'), count('E2E'), count('PERF')], [35, 29, 15, 7]);
 });
 
 test('extractTcIds finds new-format ids only', () => {

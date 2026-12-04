@@ -30,7 +30,7 @@ Tech User generates the keys in Tech User Config > API and stores them in `.env`
 | `API_KEY_B`                 | The same for retailer B                                                                                                                       | 40             |
 | `API_KEY_LOCATION_A`        | City Hive added, Enabled, Inventory checked, key generated at location A of the multi-location retailer (Tech User `TECH_SUPPORT_LOCATION_A`) | 63             |
 | `API_KEY_LOCATION_B`        | The same at location B of that retailer (Tech User `TECH_SUPPORT_LOCATION_B`)                                                                 | 63             |
-| `API_KEY_RATE_LIMIT`        | Dedicated partner `Partner Rate Limit QA` on retailer A (Enabled, Inventory), used only by the rate-limit burst                               | 59             |
+| `API_KEY_RATE_LIMIT`        | Dedicated partner `Partner Rate Limit QA` on retailer A (Enabled, Inventory), used only by the rate-limit burst                               | 59, 90         |
 | `API_KEY_REVOKED`           | Generate a key, copy it, then **Revoke** it                                                                                                   | 33             |
 | `API_KEY_PARTNER_DISABLED`  | Dedicated partner `Partner Disabled QA` on retailer A: key generated, then API Status switched to Disabled                                    | 35, 38         |
 | `API_KEY_ENDPOINT_DISABLED` | Dedicated partner `Partner No Inventory QA` on retailer A: Enabled, key generated, then Inventory unchecked                                   | 36             |
@@ -45,7 +45,7 @@ Tech User generates the keys in Tech User Config > API and stores them in `.env`
 | QA committed product                | Active product of retailer A with an open commitment (Qty Committed above 0, from an order) (`COMMITTED_PRODUCT_ID`)                                                                                                             | 56        |
 | QA location price comparison        | Product shared by both locations of the multi-location retailer (same id) with different controlled prices for one price level (`LOCATION_SHARED_PRODUCT_ID`, `LOCATION_PRICE_LEVEL_ID`, `LOCATION_A_PRICE`, `LOCATION_B_PRICE`) | 63        |
 | QA inactive product                 | Product set inactive (`INACTIVE_PRODUCT_ID`)                                                                                                                                                                                     | 29        |
-| QA product with quantity 0 or below | Product with on-hand quantity 0 or negative (`NON_POSITIVE_QTY_PRODUCT_ID`)                                                                                                                                                      | 30        |
+| QA product with quantity 0 or below | Product with on-hand quantity 0 or negative (`NON_POSITIVE_QTY_PRODUCT_ID`; its Qty On Hand as the portal shows it in `NON_POSITIVE_QTY`)                                                                                        | 30        |
 | QA product only in retailer B       | Product that exists only for retailer B (`RETAILER_B_ONLY_PRODUCT_ID`)                                                                                                                                                           | 40        |
 | QA store with about 5,000 products  | Store with about 5,000 products and a key (`API_KEY_5000`; retailer A has 5,834, so it is a copy of `API_KEY_A`)                                                                                                                 | 57, 58    |
 | QA stores for load                  | 50 (later 100) stores with keys, comma separated in `API_KEYS`. QA has no 50 stores: five dedicated partners `Partner Load 1 QA` to `Partner Load 5 QA` on retailer A give five keys, reused round-robin by the virtual stores   | 60, 61    |
@@ -195,15 +195,15 @@ Live implementation (re-explored on QA on 2026-12-03 after the 404 fix): the scr
 | Environment  | `https://qa.pomodocloud.com`                                                                                                |
 | Precondition | The Partner API admin UI is deployed (PRE-0). No City Hive partner exists for the QA retailer; remove it first when needed. |
 
-| #   | Steps                                                                                                 | Expected result                                                  |
-| --- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.           |
-| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                           |
-| 3   | In the City Hive panel, click **Generate Key**.                                                       | A key is shown in the **API Key** column.                        |
-| 4   | Look at the key before clicking anything.                                                             | The key is masked and the **Show** button is offered.            |
-| 5   | Click **Show**.                                                                                       | The full key is readable and the button changes to **Hide**.     |
-| 6   | Click **Hide**.                                                                                       | The key is masked again and the button changes back to **Show**. |
-| 7   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                                  |
+| #   | Steps                                                                                                 | Expected result                                                                                                                      |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab. | The **API** tab opens with the **Add Partner** button.                                                                               |
+| 2   | Click **Add Partner**, enter **City Hive** in the popup and click **Add Partner**.                    | A **City Hive** partner panel appears.                                                                                               |
+| 3   | In the City Hive panel, click **Generate Key**.                                                       | A key is shown in the **API Key** column.                                                                                            |
+| 4   | Look at the key before clicking anything.                                                             | The key is masked and the **Show** button is offered.                                                                                |
+| 5   | Click **Show**.                                                                                       | The full key is readable (no `•`; its first 3 and last 4 characters are those of the masked key) and the button changes to **Hide**. |
+| 6   | Click **Hide**.                                                                                       | The key is masked again and the button changes back to **Show**.                                                                     |
+| 7   | Click **Remove Partner** and click **YES** (restores the starting state).                             | The City Hive panel is removed.                                                                                                      |
 
 ### 10-PAI-KEY-03 - Regenerate asks for confirmation and changes the key only when confirmed
 
@@ -426,12 +426,12 @@ Live implementation (re-explored on QA on 2026-12-03 after the 404 fix): the scr
 | Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Precondition | The Partner API admin UI is deployed (PRE-0). Requirements: only a Tech User on the API tab sets up partners, and Regenerate, Revoke and Remove Partner ask for confirmation. Both sign-in cookies are `SameSite=None` (observed 2026-12-04), so a browser sends them with a form that another site posts. The request below copies such a form post: the session cookie, an `Origin` header of another site and no anti-forgery token. A partner added by the test is removed at the end. |
 
-| #   | Steps                                                                                                                                                                                                              | Expected result                                                                         |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab.                                                                                                              | The **API** tab opens with the **Add Partner** button.                                  |
-| 2   | With the Tech User's session, send the Add Partner request (`POST /Configuration/AddApiPartner`, form field `partnerName=QA Csrf Check`) with the header `Origin: https://evil.example` and no anti-forgery token. | The request is refused: an HTTP error status, or `Success: false`. No partner is added. |
-| 3   | Reload the page and open the **API** tab again.                                                                                                                                                                    | No `QA Csrf Check` panel is shown.                                                      |
-| 4   | Remove `QA Csrf Check` if it was added (**Remove Partner**, **YES**).                                                                                                                                              | The panel is removed.                                                                   |
+| #   | Steps                                                                                                                                                                                                              | Expected result                                                                                                                                                          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab.                                                                                                              | The **API** tab opens with the **Add Partner** button.                                                                                                                   |
+| 2   | With the Tech User's session, send the Add Partner request (`POST /Configuration/AddApiPartner`, form field `partnerName=QA Csrf Check`) with the header `Origin: https://evil.example` and no anti-forgery token. | The request is refused: an HTTP error status, or `Success: false`. No partner is added. A 404 or the sign-in page does not count (the request did not reach the action). |
+| 3   | Reload the page and open the **API** tab again.                                                                                                                                                                    | No `QA Csrf Check` panel is shown.                                                                                                                                       |
+| 4   | Remove `QA Csrf Check` if it was added (**Remove Partner**, **YES**).                                                                                                                                              | The panel is removed.                                                                                                                                                    |
 
 ## Group 02 - Company Details: API Info (Non-Tech User, read-only)
 
@@ -646,10 +646,10 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Endp
 | Environment  | `https://qa.pomodocloud.com`                                                                                              |
 | Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). |
 
-| #   | Steps                                                                       | Expected result                                                   |
-| --- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 1   | Send `GET /api/v1/partners/inventory` with header `X-Api-Key: <API_KEY_A>`. | HTTP 200 and a JSON body.                                         |
-| 2   | Check every tax of type `percentage`.                                       | `amount` is between 0 and 1 and `type` is `percentage` or `flat`. |
+| #   | Steps                                                                       | Expected result                                                                                                                                                 |
+| --- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Send `GET /api/v1/partners/inventory` with header `X-Api-Key: <API_KEY_A>`. | HTTP 200 and a JSON body.                                                                                                                                       |
+| 2   | Check every tax of type `percentage`.                                       | At least one tax is a percentage (retailer A uses PA Tax Group); every `type` is `percentage` or `flat`; every percentage `amount` is a number between 0 and 1. |
 
 ### 25-PAI-TAX-02 - Product without a tax group returns an empty taxes array
 
@@ -724,10 +724,10 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Endp
 | Environment  | `https://qa.pomodocloud.com`                                                                                                                                                      |
 | Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The QA product with quantity 0 or below exists (PRE-2). |
 
-| #   | Steps                                                                       | Expected result                                                                                            |
-| --- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 1   | Send `GET /api/v1/partners/inventory` with header `X-Api-Key: <API_KEY_A>`. | HTTP 200 and a JSON body.                                                                                  |
-| 2   | Find the QA product with quantity 0 or below (PRE-2).                       | The product is present and `quantity_on_hand` is numeric and 0 or below (not hidden and not changed to 0). |
+| #   | Steps                                                                       | Expected result                                                                                                                                       |
+| --- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Send `GET /api/v1/partners/inventory` with header `X-Api-Key: <API_KEY_A>`. | HTTP 200 and a JSON body.                                                                                                                             |
+| 2   | Find the QA product with quantity 0 or below (PRE-2).                       | The product is present and `quantity_on_hand` equals its Qty On Hand in the portal (`NON_POSITIVE_QTY`, 0 or below): not hidden and not changed to 0. |
 
 ### 63-PAI-PRC-03 - Price-level prices are returned for the location tied to the key
 
@@ -888,16 +888,17 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Auth
 
 ### 40-PAI-SEC-02 - A retailer key never returns another retailer's data
 
-| Field        | Value                                                                                                                                                                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Role         | API client using the QA retailer A key (`API_KEY_A` from `.env`)                                                                                                                                                                                                                             |
-| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                                                                                 |
-| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). The product that exists only for QA retailer B exists (PRE-2). Assumption A-01: one key per partner per location; `API_KEY_A` belongs to location A of retailer A. |
+| Field        | Value                                                                                                                                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | API client using the QA retailer B key (`API_KEY_B`), then the QA retailer A key (`API_KEY_A`), both from `.env`                                                                                                                                                                                                     |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                                                                                                         |
+| Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailers A and B, and `API_KEY_A` and `API_KEY_B` are valid (PRE-1). The product that exists only for QA retailer B exists (PRE-2). Assumption A-01: one key per partner per location; `API_KEY_A` belongs to location A of retailer A. |
 
-| #   | Steps                                                                           | Expected result                                    |
-| --- | ------------------------------------------------------------------------------- | -------------------------------------------------- |
-| 1   | Send `GET /api/v1/partners/inventory` with header `X-Api-Key: <API_KEY_A>`.     | HTTP 200 and a JSON body.                          |
-| 2   | Search the response for the product that exists only for QA retailer B (PRE-2). | That product is not in the response of retailer A. |
+| #   | Steps                                                                           | Expected result                                                          |
+| --- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 1   | Send `GET /api/v1/partners/inventory` with header `X-Api-Key: <API_KEY_B>`.     | HTTP 200; the product that exists only for retailer B is listed (PRE-2). |
+| 2   | Send `GET /api/v1/partners/inventory` with header `X-Api-Key: <API_KEY_A>`.     | HTTP 200 and a JSON body with products.                                  |
+| 3   | Search the response for the product that exists only for QA retailer B (PRE-2). | That product is not in the response of retailer A.                       |
 
 ### 41-PAI-ERR-01 - Error responses use the {error:{code,message}} shape
 
@@ -920,9 +921,9 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Auth
 | Environment  | `https://qa.pomodocloud.com`                                                                                              |
 | Precondition | The City Hive partner is enabled with the Inventory endpoint checked for QA retailer A, and `API_KEY_A` is valid (PRE-1). |
 
-| #   | Steps                                                           | Expected result                                                                                                           |
-| --- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Send the GET request to the `http://` address with `API_KEY_A`. | The data is not served over HTTP (no HTTP 200); a redirect or an error are both acceptable (Q-12 does not specify which). |
+| #   | Steps                                                           | Expected result                                                                                                                                                                                                              |
+| --- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Send the GET request to the `http://` address with `API_KEY_A`. | The data is not served over HTTP: a redirect to `https://`, a 4xx error without the catalog, or the connection refused by the server (Q-12 does not specify which). A DNS, certificate or other client error does not count. |
 
 ### 81-PAI-AUT-05 - The key header name is not case-sensitive and spaces around the key are ignored
 
@@ -981,6 +982,21 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Auth
 | --- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Send `GET /api/v1/partners/inventory?search=<script>` (URL-encoded) without a key. | A status below 500 with a JSON body in the `{error:{code,message}}` shape (for example 401); the body holds no HTML error page, stack trace or framework version. |
 | 2   | Send the same request with `API_KEY_A`.                                            | A status below 500 with a JSON body: the `{count, products}` wrapper or the `{error:{code,message}}` shape; no HTML error page, stack trace or framework version. |
+
+### 87-PAI-SEC-03 - Only TLS 1.2 or newer is accepted; TLS 1.0 and 1.1 are refused
+
+| Field        | Value                                                                                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | TLS client (Node `tls`) without a key: only handshakes are made, no HTTP request is sent                                                                                                                                                                                                                    |
+| Environment  | `https://qa.pomodocloud.com` (the API host of `API_BASE_URL`, port 443)                                                                                                                                                                                                                                     |
+| Precondition | Requirements, Security: "HTTPS/TLS 1.2+ only". The client offers exactly one version per connection and allows old ciphers (`DEFAULT@SECLEVEL=0`), so a refusal comes from the server; a client-side error (version not offered, DNS) does not count. The QA certificate is expired, so it is not verified. |
+
+| #   | Steps                                                           | Expected result                       |
+| --- | --------------------------------------------------------------- | ------------------------------------- |
+| 1   | Open a TLS connection to the API host that allows only TLS 1.0. | The server refuses the handshake.     |
+| 2   | Open a TLS connection that allows only TLS 1.1.                 | The server refuses the handshake.     |
+| 3   | Open a TLS connection that allows only TLS 1.2.                 | The handshake completes with TLS 1.2. |
+| 4   | Open a TLS connection that allows only TLS 1.3.                 | The handshake completes with TLS 1.3. |
 
 ## Group 05 - End to end: key lifecycle and data freshness
 
@@ -1180,6 +1196,52 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Key 
 | 3   | Send `GET /api/v1/partners/inventory` with `API_KEY_PARTNER_DISABLED`.                                | HTTP 403.                                                                        |
 | 4   | Reload the page, open the **API** tab and read **Last Used** of `Partner Disabled QA` again.          | It is the same as in step 2: a refused call is not a use.                        |
 
+### 86-PAI-LIF-09 - Two partners at one location get different keys, and disabling one leaves the other working
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`, credentials from `.env`) and the API client with the two keys generated in the case                                                                                                                                                                                                                              |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                                                                                                                                         |
+| Precondition | The Partner API admin UI and the API are deployed (PRE-0). Requirements, API keys: "Two partners at the same location get different keys, and turning one partner off never affects the other." Two temporary partners are used (City Hive and `API_KEY_A` are not touched) and removed at the end. The case sends 4 API requests with its own keys. |
+
+| #   | Steps                                                                                                                                                             | Expected result                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Configuration → Tech User Config Options** and click the **API** tab.                                                             | The **API** tab opens with the **Add Partner** button.                                  |
+| 2   | Add `QA Pair Partner One` and `QA Pair Partner Two`; in each panel click **API Status** so it reads **Enabled**, select **Inventory** and click **Generate Key**. | Both panels show Enabled, Inventory selected and a masked key.                          |
+| 3   | Click **Show** in both panels.                                                                                                                                    | Each shows a full key; the two keys differ.                                             |
+| 4   | Send `GET /api/v1/partners/inventory` with each key.                                                                                                              | Both answer HTTP 200.                                                                   |
+| 5   | Click **API Status** of `QA Pair Partner One` so it reads **Disabled**.                                                                                           | "Successfully saved."; the button reads **Disabled**.                                   |
+| 6   | Send the GET request with each key again.                                                                                                                         | The key of Partner One answers HTTP 403; the key of Partner Two still answers HTTP 200. |
+| 7   | Remove both partners (**Remove Partner**, **YES**).                                                                                                               | Both panels are removed.                                                                |
+
+### 88-PAI-MAP-01 - Descriptive product fields equal the values shown in the portal
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | Tech User (QA alias `TECH_SUPPORT`) and the API client with `API_KEY_A` (from `.env`)                                                                                                                                                                                                                                                                                                                                                     |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Precondition | The QA shared product exists (`SHARED_PRODUCT_ID`, PRE-2) and `API_KEY_A` is valid (PRE-1). Data mapping: `item_code` = Item Code, `description` = Item Description (Product.Name), `extended_description` = Extended Description, `department` = Department, `category` = Category, `package_size` = package type (PackageType.Name, shown in the product page title as "(package type:quantity)"). Read only. The case sends 1 request. |
+
+| #   | Steps                                                                                                                                                                                                                               | Expected result                                                                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Log in as the Tech User, open **Inventory → Products** and open the QA shared product; read Item Code, Item Description, Extended Description, Department and Category on **Basic Details** and the package type in the page title. | The values are shown; a Department, a Category and a package type are set.                                                                              |
+| 2   | Send `GET /api/v1/partners/inventory` with `API_KEY_A`.                                                                                                                                                                             | HTTP 200 with the QA shared product.                                                                                                                    |
+| 3   | Compare the API fields with the portal values.                                                                                                                                                                                      | `item_code`, `description`, `extended_description` (null counts as empty), `department`, `category` and `package_size` equal the portal values exactly. |
+
+### 89-PAI-MAP-02 - cost follows the location's "Calculate COGS Using" setting
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Role         | Tech User (QA alias `TECH_SUPPORT`) and the API client with `API_KEY_A` (from `.env`)                                                                                                                                                                                                                                                                                                      |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                                                                                                                                                                               |
+| Precondition | The QA shared product exists (`SHARED_PRODUCT_ID`, PRE-2) and its Weighted Average Cost and Last Cost differ (observed 2026-12-04: 12 and 0), so the check can tell the two apart. Data mapping: cost is Weighted Average Cost or Last Cost depending on the COGS type; Q-10: it follows the existing cost configuration. Read only: the setting is not changed. The case sends 1 request. |
+
+| #   | Steps                                                                                                                              | Expected result                                           |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| 1   | Log in as the Tech User and open **Configuration → Company Control → Accounting**; read **Calculate COGS Using:**.                 | It reads **Last Cost** or **Weighted Average Cost**.      |
+| 2   | Open **Inventory → Products**, open the QA shared product, click **Pricing** and read **Weighted Average Cost** and **Last Cost**. | Both are shown and they differ.                           |
+| 3   | Send `GET /api/v1/partners/inventory` with `API_KEY_A` and read `cost` of the QA shared product.                                   | `cost` equals the value of the method selected in step 1. |
+
 ## Group 06 - Performance and rate limit (k6)
 
 Source: `City Hive Integration - Inventory API Requirements.docx`, sections Performance and Rate limiting; City Hive pulls every 15 minutes (Q-13). Q-14 is resolved with industry-standard k6 thresholds for the load runs (60, 61): `http_req_duration` `p(95)<2000` and `p(99)<5000` ms, `http_req_failed` `rate<0.01`, `checks` `rate>0.99`. No numeric CPU or bandwidth limit was given; Azure Monitor values are recorded for the cost estimate. Group precondition: **Prerequisite Test Data** PRE-1 and PRE-2. Steps are run with k6 (see `k6/`). CPU and bandwidth of the Azure resources are read in Azure Monitor.
@@ -1218,10 +1280,10 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Perf
 | Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                 |
 | Precondition | The City Hive partner is enabled with the Inventory endpoint checked and the key `API_KEY_RATE_LIMIT` exists; no other case uses it, because the burst blocks it for about a minute (PRE-1). |
 
-| #   | Steps                                                                                              | Expected result                                                                                                                              |
-| --- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Run `k6/group-06/59-PAI-PRF-03.js`: 70 requests with `API_KEY_RATE_LIMIT` within about 30 seconds. | The run completes.                                                                                                                           |
-| 2   | Count the responses.                                                                               | No more than 60 are HTTP 200 and at least one is HTTP 429 (re-run if the burst crossed a window boundary; the window type is not specified). |
+| #   | Steps                                                                                              | Expected result                                                                                                                                                                                                       |
+| --- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Run `k6/group-06/59-PAI-PRF-03.js`: 70 requests with `API_KEY_RATE_LIMIT` within about 30 seconds. | The run completes.                                                                                                                                                                                                    |
+| 2   | Count the responses.                                                                               | Exactly 60 are HTTP 200 (the limit is 60, not lower) and at least one is HTTP 429; every 429 has the `{error:{code,message}}` body (re-run if the burst crossed a window boundary; the window type is not specified). |
 
 ### 60-PAI-PRF-04 - 50 stores pulling at the same time stay within the response-time targets
 
@@ -1262,6 +1324,21 @@ Source: `City Hive Integration - Inventory API Requirements.docx`, sections Perf
 | --- | ---------------------------------------------------------------------- | ------------------------------------------------------------- |
 | 1   | Run `k6/group-06/62-PAI-PRF-06.js` (1 user, 5 pulls) with `API_KEY_A`. | The run completes.                                            |
 | 2   | Read the error rate and p95.                                           | The error rate is under 1 percent and p95 is under 5 seconds. |
+
+### 90-PAI-PRF-07 - The rate limit is counted per key and the limited key recovers after a minute
+
+| Field        | Value                                                                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role         | API client using `API_KEY_RATE_LIMIT` and the first key of `API_KEYS` (`Partner Load 1 QA`), both of retailer A (from `.env`)                                                                                                 |
+| Environment  | `https://qa.pomodocloud.com`                                                                                                                                                                                                  |
+| Precondition | Requirements, Security: 60 requests per minute **per key**, 429 when exceeded. Both keys belong to the same location (PRE-1, PRE-2). Run this case last and at least one minute after 59-PAI-PRF-03, which uses the same key. |
+
+| #   | Steps                                                                                          | Expected result                                                                         |
+| --- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 1   | Run `k6/group-06/90-PAI-PRF-07.js`: 70 requests with `API_KEY_RATE_LIMIT` as fast as possible. | No more than 60 are HTTP 200, at least one is HTTP 429, and every answer is 200 or 429. |
+| 2   | Right away, send one request with the first key of `API_KEYS`.                                 | HTTP 200: the other key of the location is not limited.                                 |
+| 3   | Right away, send one request with `API_KEY_RATE_LIMIT`.                                        | HTTP 429: the key is still limited.                                                     |
+| 4   | Wait 61 seconds and send one request with `API_KEY_RATE_LIMIT`.                                | HTTP 200: the key works again after a full minute.                                      |
 
 ## Out of scope (not test cases)
 

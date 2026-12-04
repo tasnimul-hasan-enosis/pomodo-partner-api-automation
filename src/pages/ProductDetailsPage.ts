@@ -18,8 +18,25 @@ export class ProductDetailsPage extends BasePage {
   readonly inventory: Locator;
   /** Pricing pane. */
   readonly pricing: Locator;
-  /** Item Description field (Basic Details); filled once the product has loaded. */
+  /** Item Code field (Basic Details); the API's `item_code`. */
+  readonly itemCodeInput: Locator;
+  /** Item Description field (Basic Details); filled once the product has loaded. The API's `description`. */
   readonly descriptionInput: Locator;
+  /** Extended Description field (Basic Details); the API's `extended_description`. */
+  readonly extendedDescriptionInput: Locator;
+  /** Department select (Basic Details); the API's `department`. */
+  readonly departmentSelect: Locator;
+  /**
+   * Category select (Basic Details); the API's `category`. Found by its options binding, because its id
+   * (`basic-category`) is also used by the Tax Group select.
+   */
+  readonly categorySelect: Locator;
+  /** Package type in the page title "Item: <code> | <name> | (<package type>:<quantity>)"; the API's `package_size`. */
+  readonly packageTypeName: Locator;
+  /** Weighted Average Cost field of the Pricing tab (read-only). */
+  readonly weightedAverageCostInput: Locator;
+  /** Last Cost field of the Pricing tab (read-only). */
+  readonly lastCostInput: Locator;
   /** Qty On Hand field of Basic Details (editable; the copy on the Inventory tab is read-only). */
   readonly quantityOnHandInput: Locator;
   /**
@@ -52,7 +69,14 @@ export class ProductDetailsPage extends BasePage {
     this.details = page.locator('#details');
     this.inventory = page.locator('#inventory');
     this.pricing = page.locator('#pricing');
+    this.itemCodeInput = this.details.locator('#basic-item-code');
     this.descriptionInput = this.details.getByLabel('Item Description');
+    this.extendedDescriptionInput = this.details.locator('#basic-description');
+    this.departmentSelect = this.details.locator('select[data-bind*="options: Departments"]');
+    this.categorySelect = this.details.locator('select[data-bind*="options: Categories"]');
+    this.packageTypeName = page.locator('h2.page-title span[data-bind="text: Product.PackageTypeName"]');
+    this.weightedAverageCostInput = this.pricing.locator('input[data-bind^="value: Monetary.WeightedAverageCost"]');
+    this.lastCostInput = this.pricing.locator('input[data-bind^="value: Monetary.LastCost"]');
     this.quantityOnHandInput = this.details.getByLabel('Qty On Hand');
     this.taxGroupSelect = this.details.locator('select[data-bind*="options: TaxGroups"]');
     this.saveDetailsButton = this.details.locator('a.btn', { hasText: 'Save & Continue' });
@@ -95,6 +119,44 @@ export class ProductDetailsPage extends BasePage {
   async quantityCommitted(): Promise<number> {
     await this.openTab('Inventory');
     return Number(await this.quantityCommittedInput.inputValue());
+  }
+
+  /**
+   * Reads the visible text of the option selected in a select of the page.
+   * @param select - The select, for example departmentSelect.
+   * @returns The option text, trimmed (the caption, such as "Choose Department", when nothing is selected).
+   */
+  async selectedText(select: Locator): Promise<string> {
+    return (await select.locator('option:checked').innerText()).trim();
+  }
+
+  /**
+   * Reads the product's descriptive fields as the portal shows them (Basic Details and the page title).
+   * @returns Item code, item description, extended description, department, category and package type.
+   */
+  async descriptiveFields(): Promise<
+    Record<'itemCode' | 'description' | 'extendedDescription' | 'department' | 'category' | 'packageType', string>
+  > {
+    return {
+      itemCode: (await this.itemCodeInput.inputValue()).trim(),
+      description: (await this.descriptionInput.inputValue()).trim(),
+      extendedDescription: (await this.extendedDescriptionInput.inputValue()).trim(),
+      department: await this.selectedText(this.departmentSelect),
+      category: await this.selectedText(this.categorySelect),
+      packageType: (await this.packageTypeName.innerText()).trim(),
+    };
+  }
+
+  /**
+   * Reads Weighted Average Cost and Last Cost on the Pricing tab.
+   * @returns Both costs as numbers.
+   */
+  async costs(): Promise<{ weightedAverageCost: number; lastCost: number }> {
+    await this.openTab('Pricing');
+    return {
+      weightedAverageCost: Number(await this.weightedAverageCostInput.inputValue()),
+      lastCost: Number(await this.lastCostInput.inputValue()),
+    };
   }
 
   /**

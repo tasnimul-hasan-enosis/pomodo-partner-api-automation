@@ -1,5 +1,5 @@
 import type { InventoryResponse } from '../../src/api/types';
-import { env } from '../../src/config/env';
+import { env, requireValue } from '../../src/config/env';
 import { expect, test } from '../../src/fixtures';
 import { tc } from '../../src/testcases/tc';
 
@@ -8,7 +8,8 @@ import { tc } from '../../src/testcases/tc';
 // it. "Exempt all Price Levels from Buy Downs" is on by default, so only the Base Price level carries the sale price.
 // The buyDownUi fixture removes a buy down the test leaves active, so retailer A's product is restored also on failure.
 test(tc('55-PAI-FRS-03'), async ({ partnerApi, buyDownUi }) => {
-  test.skip(!env.products.sharedId, 'SHARED_PRODUCT_ID is not set in .env');
+  // SETUP (not a case step): the prerequisite data of PRE-1/PRE-2 must be in .env; an empty value stops with an error naming it.
+  requireValue('SHARED_PRODUCT_ID', env.products.sharedId);
   test.setTimeout(180_000);
   const timeout = (env.cacheTtlSeconds + 5) * 1000;
 

@@ -93,6 +93,8 @@ export const env = {
     committedId: get('COMMITTED_PRODUCT_ID'),
     inactiveId: get('INACTIVE_PRODUCT_ID'),
     nonPositiveQtyId: get('NON_POSITIVE_QTY_PRODUCT_ID'),
+    /** Qty On Hand of NON_POSITIVE_QTY_PRODUCT_ID as the portal shows it (0 or below; case 30 checks it is returned unchanged). */
+    nonPositiveQty: get('NON_POSITIVE_QTY'),
     retailerBOnlyId: get('RETAILER_B_ONLY_PRODUCT_ID'),
     /** Comma separated price level IDs the shared product must have, for example "3,4". */
     expectedPriceLevelIds: get('EXPECTED_PRICE_LEVEL_IDS'),

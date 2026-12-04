@@ -22,9 +22,13 @@ export const TARGET_MS = 5000;
 /**
  * Options every script spreads into its `options`. QA only: the QA host's TLS certificate is expired / has a
  * mismatched name, so certificate checks are skipped like Playwright's `ignoreHTTPSErrors` (playwright.config.ts).
- * Remove once the certificate is reissued.
+ * Remove once the certificate is reissued. `summaryTrendStats` adds p(99) to the exported summary, so the p99 load
+ * target (Q-14) is reported as a value instead of "between p95 and max".
  */
-export const QA_OPTIONS = { insecureSkipTLSVerify: true };
+export const QA_OPTIONS = {
+  insecureSkipTLSVerify: true,
+  summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
+};
 
 /**
  * Q-14 (resolved 2026-12-03 with industry-standard values, no client numbers): thresholds of the 50/100-store load
