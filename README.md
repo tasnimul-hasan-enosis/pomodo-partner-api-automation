@@ -1,56 +1,147 @@
 # Pomodo Partner API: automation suite
 
-Automation for the **City Hive integration, Inventory API** (`GET /api/v1/partners/inventory`) and its two admin screens, plus the Partner API documentation page (Swagger UI). **86 test cases**, automated with **Playwright** (UI, API and end-to-end) and **k6** (performance).
+QA automation for the **City Hive integration, Inventory API** of Pomodo Cloud: the partner endpoint `GET /api/v1/partners/inventory`, the two admin screens that manage partners and keys, and the Partner API documentation page (Swagger UI). This repository holds tests only, no application code.
 
-> New here? Read [`test-management/WORKFLOW.md`](test-management/WORKFLOW.md) first. It explains the structure, the ID rule, the roles and what to do in each situation. When a query is answered, follow [`test-management/query-answers-guide.md`](test-management/query-answers-guide.md).
+- **86 test cases** in 6 groups, traced to the Jira stories PC-3689, PC-3690 and PC-3691.
+- **Playwright** (TypeScript) runs the UI, API and end-to-end cases.
+- **k6** runs the performance, load and rate-limit cases.
+- One source of truth for the cases ([`test_cases/Test-Cases.md`](test_cases/Test-Cases.md)), one automation file per case, a generated [traceability matrix](artifacts/traceability-matrix.md).
 
-| Layer       | Cases | Tool                              | Where                              |
-| ----------- | ----- | --------------------------------- | ---------------------------------- |
-| UI          | 29    | Playwright (Chromium)             | `tests/group-01`, `tests/group-02` |
-| API         | 35    | Playwright request (no browser)   | `tests/group-03`, `tests/group-04` |
-| End to end  | 15    | Playwright (UI action, API check) | `tests/group-05`                   |
-| Performance | 7     | k6                                | `k6/group-06`                      |
+> New here? Read [`test-management/WORKFLOW.md`](test-management/WORKFLOW.md) for the process (roles, the case ID rule, what to do in each situation). When a query is answered, follow [`test-management/query-answers-guide.md`](test-management/query-answers-guide.md).
+
+## Contents
+
+- [Test coverage](#test-coverage)
+- [Architecture](#architecture)
+- [Repository layout](#repository-layout)
+- [Setup](#setup)
+- [Running the suite](#running-the-suite)
+- [k6 performance setup and thresholds](#k6-performance-setup-and-thresholds)
+- [Reports and records](#reports-and-records)
+- [Security hygiene](#security-hygiene)
+- [Rules worth knowing](#rules-worth-knowing)
+- [Assumptions in force](#assumptions-in-force)
+- [Current status](#current-status-2026-12-04)
+
+## Test coverage
+
+| Group | Name                                                 | Layer                         | Cases  | Tool                              | Automation       |
+| ----- | ---------------------------------------------------- | ----------------------------- | ------ | --------------------------------- | ---------------- |
+| 01    | Tech User Config: API tab (incl. Swagger UI page)    | UI                            | 23     | Playwright (Chromium)             | `tests/group-01` |
+| 02    | Company Details: API Info (Non-Tech User, read-only) | UI                            | 6      | Playwright (Chromium)             | `tests/group-02` |
+| 03    | Inventory API response contract                      | API                           | 19     | Playwright request (no browser)   | `tests/group-03` |
+| 04    | Authentication, access and errors                    | API                           | 16     | Playwright request (no browser)   | `tests/group-04` |
+| 05    | End to end: key lifecycle and data freshness         | E2E                           | 15     | Playwright (UI action, API check) | `tests/group-05` |
+| 06    | Performance and rate limit                           | PERF                          | 7      | k6                                | `k6/group-06`    |
+|       | **Total**                                            | 29 UI, 35 API, 15 E2E, 7 PERF | **86** |                                   |                  |
+
+Requirement sources are in [`requirements/`](requirements/): the requirements document (`.docx`), the Jira breakdowns of PC-3689 (configuration screens) and PC-3690 (GET inventory endpoint), the query answers and the query decisions. Each case names its requirement in `test_cases/test-case-meta.json`.
+
+Case IDs have the form `NN-PAI-SUB-NN` (global serial, area, feature code, counter) and run 01-90. ID 37 is retired (no platform-level partner disable, OOS-4) and IDs are never reused or renumbered.
+
+## Architecture
 
 ```text
-test_cases/       the cases (Test-Cases.md), their metadata and the open blockers
-test-management/  workflow, roles, templates, evidence guide, QA users, coverage checklist
-tests/            Playwright specs: one file per case, tests/group-NN/<case-id>.spec.ts
-k6/               k6 scripts: one file per case, k6/group-NN/<case-id>.js
-src/              shared code: config, API client, page objects, fixtures, registry, reporting, unit tests
-scripts/          runners: group runner, k6 runner, sync, k6 drafts, video converter
-artifacts/        run output and records (traceability matrix, group records, reviewed bug reports)
+ test_cases/Test-Cases.md  +  test-case-meta.json  +  blockers.json
+                 │  parsed and cross-checked by src/testcases/registry.ts
+                 ▼
+ ┌──────────────────────────────┐        ┌───────────────────────────────┐
+ │ Playwright  (playwright.config.ts)    │ k6  (scripts/run-k6.ts)       │
+ │  project "setup"    login, .auth/    │  k6/group-06/<case-id>.js     │
+ │  project "api"      groups 03, 04    │  k6/lib/config.js thresholds  │
+ │  project "chromium" groups 01,02,05  │  k6/lib/summary.js            │
+ └──────────────┬───────────────┘        └───────────────┬───────────────┘
+                ▼                                        ▼
+   playwright-results.json, HTML report,       artifacts/test-results/k6/<id>.json
+   draft bug reports (screenshot, video,       npm run bugs:k6 → draft bug reports
+   trace, API request/response)
+                └───────────────┬────────────────────────┘
+                                ▼
+              npm run sync → artifacts/traceability-matrix.md
 ```
 
-## How it works
+- **Cases drive everything.** Every spec titles its test with `tc('<case-id>')` (`src/testcases/tc.ts`), which fails at collection time if the ID is not in `Test-Cases.md`. Each k6 script starts with `// @tc <case-id>`.
+- **Projects are derived, not hard-coded.** `playwright.config.ts` builds each project's `testMatch` from the layer of the cases in each group: `api` (API groups, no browser) and `chromium` (UI and E2E groups, after the `setup` project saves login sessions to `.auth/`).
+- **Blocker gating.** `test_cases/blockers.json` lists features (`FEAT-API`, `FEAT-UI`), queries (`Q-xx`) and test-data decisions (`TD-xx`). The auto fixture `enforceBlockers` (`src/fixtures/index.ts`) skips a test, with the reason, while any of its blockers is `open`; `scripts/run-k6.ts` applies the same rule to k6. **Today no case is blocked.**
+- **Fixtures** (`src/fixtures/index.ts`): `partnerApi` (typed `PartnerApiClient`, attaches the request and response with the key hidden), `techUi` / `nonTechUi` (page objects on saved sessions), `freshApiTab` / `freshPartner` (clean City Hive panel, removed afterwards), `testData`.
+- **Contract.** `src/api/types.ts` and the Ajv schema `src/api/inventory.schema.ts` describe the response.
+- **Configuration.** Every environment value (URLs, users, keys, product IDs) is read only in `src/config/env.ts` (Playwright) and `k6/lib/config.js` (k6) from `.env`. Specs contain no such literals.
+- **Locators** live only in `src/pages` and `src/components` (observed on QA).
 
-- `test_cases/Test-Cases.md` is the single source of truth. Every spec builds its title from it with `tc('<case-id>')`.
-- Each case has blockers: a feature (`FEAT-API`, `FEAT-UI`), open queries (`Q-xx`) and test-data decisions (`TD-xx`). They are listed in `test_cases/blockers.json`. A case runs only when all its blockers are `resolved`; otherwise it is **skipped with the reason**. **As of 2026-12-04 no case is blocked**; cases whose `.env` test data is empty stop with a setup error that names the variable (today none: every PRE-1/PRE-2 value is set).
-- A failed test writes a **draft** bug report with evidence (UI: screenshot, video, trace; API: the exact request and response with the key hidden; k6: the failed thresholds). A person classifies the draft (app bug, test problem, environment, data) before posting to Jira by hand.
-- Case IDs run 01-90 (75-85 added on 2026-12-04 from requirement-driven exploratory testing, 86-90 after the independent validator review). 37-PAI-ACC-03 was removed on 2026-12-03 (there is no platform-level partner disable); its ID is retired (OOS-4) and never reused.
-- `npm run sync` rebuilds `artifacts/traceability-matrix.md` (status, automation and last result of every case). It keeps the hand-maintained **Master Test Case Execution Matrix** below the marker `<!-- manual-section: kept by npm run sync -->`. It never edits `Test-Cases.md`.
+## Repository layout
 
-## Quick start
-
-```bash
-npm install
-npx playwright install chromium      # only needed for UI and E2E cases
-cp .env.example .env                 # fill in once users, keys and URLs exist
-# k6 is a separate program: https://grafana.com/docs/k6/latest/set-up/install-k6/
-
-npm run test:group -- 03             # one group with the right tool, then refreshes the matrix
-npm run test:api                     # API cases (no browser)
-npm run test:ui                      # UI and E2E cases (Chromium)
-npm run test:perf                    # every unblocked k6 script
-npm run test:all                     # everything, then drafts and matrix
-npm run sync                         # traceability matrix
-npm run report                       # open the Playwright HTML report
+```text
+.
+├── .github/workflows/ci.yml   CI: quality gates, Playwright, nightly k6, matrix PR
+├── test_cases/                the cases (Test-Cases.md), their metadata (test-case-meta.json), blockers.json
+├── requirements/              requirements document, Jira breakdowns (PC-3689, PC-3690), query answers and decisions
+├── test-management/           workflow, roles, templates, bug evidence guide, QA users, coverage checklist
+├── src/                       shared infrastructure (used by more than one group)
+│   ├── api/                   PartnerApiClient, admin server actions, response types and JSON schema
+│   ├── components/            UI components (partner panel, dialogs, API Info fieldset, toast, table)
+│   ├── config/env.ts          the only reader of .env for Playwright
+│   ├── fixtures/              Playwright fixtures (test, expect) and blocker gating
+│   ├── pages/                 page objects (login, Tech User Config, Company Details, products, Swagger UI, ...)
+│   ├── reporting/             draft bug report reporter and Markdown builder
+│   ├── testcases/             registry (parses Test-Cases.md) and tc() title helper
+│   ├── testdata/              test data provider
+│   └── unit_test/             framework unit tests (node:test)
+├── tests/
+│   ├── setup/auth.setup.ts    login once, save sessions to .auth/
+│   └── group-01 … group-05/   one spec per case: <case-id>.spec.ts (group helpers in group-NN/helpers/)
+├── k6/
+│   ├── lib/config.js          endpoint, k6 options, thresholds, key helpers
+│   ├── lib/summary.js         handleSummary → artifacts/test-results/k6/<case-id>.json
+│   └── group-06/              one script per case: <case-id>.js
+├── scripts/                   key provisioning, group/all/k6 runners, sync, k6 bug drafts, video converter
+├── artifacts/                 reviewed records (matrix, execution log, bug reports, observations); run output is git-ignored
+├── .env.example               template for .env (no secrets)
+├── playwright.config.ts, tsconfig.json, eslint.config.mjs, .prettierrc.json
+└── CLAUDE.md                  guidance for AI-assisted work in this repository
 ```
 
-Quality gates: `npm run lint` (includes the JSDoc rule), `npm run format:check`, `npm run typecheck`, `npm test` (framework unit tests).
+## Setup
 
-## Environment variables (`.env`)
+Prerequisites: Node.js 22, npm, access to the QA site, and the QA users of [`test-management/qa-users.md`](test-management/qa-users.md). On Windows run npm scripts that take `--` arguments from Git Bash: PowerShell's `npm.ps1` drops the `--` separator.
 
-Copy `.env.example` to `.env` and fill it in. Values are secrets or QA test data: never print them, paste them into reports, or commit `.env`. Read only by `src/config/env.ts` (Playwright) and `k6/lib/config.js` (k6).
+1. **Install dependencies and the browser**
+
+   ```bash
+   npm install
+   npx playwright install chromium      # or: npm run pw:install
+   ```
+
+2. **Install k6** (a separate binary, needed for group 06 only): see <https://grafana.com/docs/k6/latest/set-up/install-k6/> (for example `choco install k6`, `brew install k6` or `winget install k6`). Check with `k6 version`. The k6 summary helper imports a formatter from `https://jslib.k6.io`, so k6 runs need internet access to that host.
+
+3. **Create `.env`**
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Fill in the QA users and the shared password, and the product IDs of the prerequisite test data (PRE-2 in `Test-Cases.md`). The URLs and paths in `.env.example` already point to QA. A case whose `.env` data is missing stops with a setup error that names the variable.
+
+4. **Provision the API keys** (PRE-1). `scripts/provision-test-keys.ts` signs in as the QA Tech Users, creates the partners and keys in the UI and writes the keys into `.env` without printing them. Every step removes its own partners first, so it can be re-run at any time.
+
+   ```bash
+   npx tsx scripts/provision-test-keys.ts city-hive extras retailer-b locations
+   ```
+
+   | Step            | Creates                                                                                   | `.env` variables                                                                          |
+   | --------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+   | `city-hive`     | City Hive on retailer A                                                                   | `API_KEY_A`, `API_KEY_REVOKED`, `API_KEY_5000`                                            |
+   | `extras`        | dedicated QA partners on retailer A (disabled, no Inventory, rate limit, 5 load partners) | `API_KEY_PARTNER_DISABLED`, `API_KEY_ENDPOINT_DISABLED`, `API_KEY_RATE_LIMIT`, `API_KEYS` |
+   | `retailer-b`    | City Hive on retailer B                                                                   | `API_KEY_B`                                                                               |
+   | `locations`     | City Hive on both locations of the multi-location retailer (case 63)                      | `API_KEY_LOCATION_A`, `API_KEY_LOCATION_B`                                                |
+   | `remove-extras` | removes the dedicated QA partners (needed before 65-PAI-TAB-09)                           | —                                                                                         |
+
+   Run it before a full run and again after it: UI cases that remove City Hive revoke retailer A's keys.
+
+5. **Check the framework** (no QA calls): `npm run typecheck && npm run lint && npm run format:check && npm test`.
+
+### Environment variables (`.env`)
+
+Values are secrets or QA test data: never print them, paste them into reports or commit `.env`.
 
 | Group                    | Variables                                                                                                                                                                                                                                           | Used by                                       |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -62,47 +153,117 @@ Copy `.env.example` to `.env` and fill it in. Values are secrets or QA test data
 | Multi-location (case 63) | `LOCATION_SHARED_PRODUCT_ID`, `LOCATION_PRICE_LEVEL_ID`, `LOCATION_A_PRICE`, `LOCATION_B_PRICE`                                                                                                                                                     | 63                                            |
 | k6                       | `API_KEY_5000` (57, 58), `API_KEYS` (comma-separated, one per simulated store; 60, 61; its first key is the second key of the location in 90); optional `STORES`, `SPREAD_SECONDS`                                                                  | k6                                            |
 
-`npx tsx scripts/provision-test-keys.ts <steps>` creates the PRE-1 keys in the UI and writes them into `.env` without printing them (steps: `city-hive`, `extras`, `retailer-b`, `locations`, `remove-extras`).
+## Running the suite
 
-## Phased execution (retailer A is also the UI retailer)
-
-UI/E2E cases that remove City Hive revoke `API_KEY_A`, and 65-PAI-TAB-09 needs a location with no partner (it is skipped as precondition not met otherwise), so a full run goes in phases. Keep at least a minute between phases that call the API with `API_KEY_A` (60 requests per minute per key). Optional: set `PW_BLOB=<phase>` (plus `PWTEST_BLOB_DO_NOT_REMOVE=1`) on each Playwright phase, then merge them into one report.
+### Commands
 
 ```bash
-# R1: API cases (groups 03, 04)
-PW_BLOB=r1 PWTEST_BLOB_DO_NOT_REMOVE=1 npx playwright test --project=api
+npm run test:api                     # Playwright "api" project: groups 03, 04 (no browser)
+npm run test:ui                      # Playwright "chromium" project: groups 01, 02, 05 (runs the login setup first)
+npm run test:e2e                     # all Playwright projects
+npm run test:perf                    # every unblocked k6 script (group 06); add -- --group=06 to filter
+npm run test:group -- 03             # one group (01-06) with the right tool, then k6 drafts and matrix sync
+npm run test:all                     # everything, then k6 drafts and matrix sync
+npx playwright test tests/group-03/16-PAI-RSP-01.spec.ts   # one case
+npm run bugs:k6                      # draft bug reports from failed k6 thresholds
+npm run sync                         # regenerate artifacts/traceability-matrix.md
+npm run report                       # open the Playwright HTML report
+```
 
-# R2: UI cases that keep City Hive (they only add and remove their own QA partners), the product E2E cases and 85 (needs the dedicated partners)
-PW_BLOB=r2 PWTEST_BLOB_DO_NOT_REMOVE=1 npx playwright test --project=chromium   01-PAI-TAB-01 12-PAI 13-PAI 14-PAI 15-PAI 66-PAI 67-PAI 68-PAI 69-PAI 70-PAI 71-PAI 72-PAI 73-PAI 74-PAI 75-PAI 76-PAI 77-PAI 53-PAI 54-PAI 55-PAI 56-PAI 85-PAI 86-PAI 88-PAI 89-PAI
+Quality gates: `npm run lint` (ESLint with the enforced JSDoc rules), `npm run format:check` (Prettier), `npm run typecheck`, `npm test` (framework unit tests; run them after changing `src/` or `scripts/`).
 
-# R3: k6 (needs the k6 binary); 61 also with STORES=10 and STORES=50. 90 runs last (sorted) and needs a minute after 59 (same key)
+### Rate-limit pacing
+
+- The API allows **60 requests per minute per key**. The API cases make about 50 calls with `API_KEY_A`: never run them twice within a minute, and keep at least a minute between phases that use `API_KEY_A`.
+- The rate-limit cases **59-PAI-PRF-03** and **90-PAI-PRF-07** burst past the limit on purpose. Run them **last**, and at least a minute apart (both use `API_KEY_RATE_LIMIT`).
+- Leave **at least 60 seconds between heavy k6 runs** (60 and 61 at 50/100 stores) so one run's load does not distort the next.
+- Playwright runs with `workers: 1` on purpose (shared City Hive panel, shared key).
+
+### Full regression run (phases)
+
+Retailer A is also the UI retailer: UI/E2E cases that remove City Hive revoke `API_KEY_A`, and 65-PAI-TAB-09 needs a location with no partner (it is skipped as "precondition not met" otherwise). A full run therefore goes in phases. Optional: set `PW_BLOB=<phase>` (plus `PWTEST_BLOB_DO_NOT_REMOVE=1`) on each Playwright phase and merge the blobs into one report afterwards.
+
+```bash
+# R0: fresh keys
+npx tsx scripts/provision-test-keys.ts city-hive extras retailer-b locations
+
+# R1: API cases (groups 03, 04; 35 cases)
+npx playwright test --project=api
+
+# R2: UI cases that keep City Hive, the product E2E cases and the cases that need the dedicated partners (25 cases)
+npx playwright test --project=chromium 01-PAI-TAB-01 12-PAI 13-PAI 14-PAI 15-PAI 66-PAI 67-PAI 68-PAI 69-PAI 70-PAI \
+  71-PAI 72-PAI 73-PAI 74-PAI 75-PAI 76-PAI 77-PAI 53-PAI 54-PAI 55-PAI 56-PAI 85-PAI 86-PAI 88-PAI 89-PAI
+
+# R3: remove the dedicated partners, then the cases that add/remove City Hive (19 cases, 65 may skip)
+npx tsx scripts/provision-test-keys.ts remove-extras
+npx playwright test --project=chromium 02-PAI 03-PAI 04-PAI 05-PAI 06-PAI 07-PAI 08-PAI 09-PAI 10-PAI 11-PAI \
+  64-PAI 65-PAI 46-PAI 47-PAI 48-PAI 49-PAI 50-PAI 51-PAI 52-PAI
+
+# R4: restore the keys, then k6 (group 06; 7 cases). `npm run test:perf` runs the scripts in name order
+# (57, 58, 59, 60, 61, 62, 90). To follow the pacing rules strictly, run them one by one with a 60 s pause:
+# 57, 58, 62, 60, 61, then 59, then 90 last.
+npx tsx scripts/provision-test-keys.ts city-hive extras retailer-b locations
 npm run test:perf
 
-# R4: remove the dedicated partners, then the cases that add/remove City Hive
-npx tsx scripts/provision-test-keys.ts remove-extras
-PW_BLOB=r4 PWTEST_BLOB_DO_NOT_REMOVE=1 npx playwright test --project=chromium   02-PAI 03-PAI 04-PAI 05-PAI 06-PAI 07-PAI 08-PAI 09-PAI 10-PAI 11-PAI 64-PAI 65-PAI 46-PAI 47-PAI 48-PAI 49-PAI 50-PAI 51-PAI 52-PAI
-
-# Afterwards: restore the keys of retailer A, then merge the reports
+# Afterwards: leave clean keys behind, draft k6 bugs, refresh the matrix
 npx tsx scripts/provision-test-keys.ts city-hive extras retailer-b locations
-npx playwright merge-reports -c playwright.config.ts artifacts/test-results/blob
 npm run bugs:k6 && npm run sync
 ```
 
-If login setup fails but the sessions in `.auth/` are still valid, `--no-deps` skips the setup project.
+`npm run sync` reads the latest `artifacts/test-results/playwright-results.json`, so run it after each Playwright phase (a case not in the latest report keeps its previous result). If login setup fails while the sessions in `.auth/` are still valid, `--no-deps` skips the setup project.
 
-## k6 thresholds (Q-14 and the accepted load baseline)
+## k6 performance setup and thresholds
 
-Thresholds live in `k6/lib/config.js` and are tagged per case. The 50/100-store load runs (60, 61) use `loadThresholds()`: the accepted QA latency baseline `http_req_duration` `p(95)<15000` and `p(99)<20000` ms (`LOAD_BASELINE_MS`; BUG-007 is Ignored / Accepted Baseline, no client threshold defined) plus the Q-14 reliability thresholds `http_req_failed` `rate<0.01` and `checks` `rate>0.99`. The Q-14 latency targets `p(95)<2000` / `p(99)<5000` ms are kept as `Q14_TARGET_MS` for reference only. The single-store cases keep the requirement target of 5 seconds (`TARGET_MS`: 57 max, 62 p95). A failed threshold fails the script; `npm run bugs:k6` drafts a bug report from it.
+| Case          | What it measures                                               | Key                                                    | Threshold                                 |
+| ------------- | -------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| 57-PAI-PRF-01 | full catalog of a ~5,000-product store                         | `API_KEY_5000`                                         | max response time under 5 s (`TARGET_MS`) |
+| 58-PAI-PRF-02 | compressed (gzip) 5,000-product payload stays under 1 MB       | `API_KEY_5000`                                         | payload size and case checks              |
+| 59-PAI-PRF-03 | more than 60 requests per minute return 429                    | `API_KEY_RATE_LIMIT`                                   | 200/429 split and case checks             |
+| 60-PAI-PRF-04 | 50 stores calling at once                                      | `API_KEYS`                                             | `loadThresholds()` (below)                |
+| 61-PAI-PRF-05 | scaling run at 10, 50 and 100 stores (`STORES`, default 100)   | `API_KEYS`                                             | `loadThresholds()` (below)                |
+| 62-PAI-PRF-06 | smoke: quick answer under minimal load                         | `API_KEY_A`                                            | p95 under 5 s (`TARGET_MS`)               |
+| 90-PAI-PRF-07 | limit counted per key; the limited key recovers after a minute | `API_KEY_RATE_LIMIT` + a peer key of the same location | case checks                               |
+
+Thresholds live in [`k6/lib/config.js`](k6/lib/config.js) and are applied to the metrics tagged with the case ID (`tc`).
+
+| Purpose                                        | Constant / function | Values                                                                 |
+| ---------------------------------------------- | ------------------- | ---------------------------------------------------------------------- |
+| Industry-standard reference targets (Q-14)     | `Q14_TARGET_MS`     | `p(95) < 2000 ms`, `p(99) < 5000 ms`, **reference only, not enforced** |
+| Accepted QA latency baseline for 50/100 stores | `LOAD_BASELINE_MS`  | `http_req_duration` `p(95) < 15000 ms`, `p(99) < 20000 ms`             |
+| Reliability (Q-14, enforced)                   | `loadThresholds()`  | `http_req_failed` `rate < 0.01`, `checks` `rate > 0.99`                |
+| Single-store requirement target                | `TARGET_MS`         | 5000 ms (57: max, 62: p95)                                             |
+
+The latency baseline replaced the Q-14 targets as thresholds on 2026-12-04, when BUG-007 was closed as **Ignored / Accepted Baseline (No Client Threshold Defined)**. It was set from the BUG-007 re-test (100 stores: p95 10.8-14.0 s, p99 16.9 s) and acts as a regression guard: a slower run is worse than the accepted Phase 1 state and must be reported, not absorbed by moving the threshold again. A failed threshold fails the script; `npm run bugs:k6` turns it into a draft bug report. `QA_OPTIONS` skips TLS verification (the QA certificate is expired / mismatched; remove once reissued) and adds `p(99)` to the summaries.
+
+## Reports and records
+
+| File                                                                    | What it holds                                                                                                  | Maintained by                     |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| [`artifacts/traceability-matrix.md`](artifacts/traceability-matrix.md)  | status, automation and last result of every case; hand-kept Master Test Case Execution Matrix below the marker | `npm run sync` (+ manual section) |
+| [`artifacts/execution-log.md`](artifacts/execution-log.md)              | every run: phases, times, results, environment notes                                                           | QA                                |
+| [`artifacts/bug-reports/INDEX.md`](artifacts/bug-reports/INDEX.md)      | reviewed bug reports with severity, status and links (media stays local)                                       | QA                                |
+| [`artifacts/observations.md`](artifacts/observations.md)                | non-bug observations (OB-x)                                                                                    | QA                                |
+| `artifacts/test-results/`, `artifacts/playwright-report/` (git-ignored) | raw run output: JSON results, traces, videos, k6 summaries, **draft** bug reports                              | generated                         |
+
+A failed test writes a **draft** bug report with evidence (UI: screenshot, video, trace; API: the exact request and response with the key hidden; k6: the failed thresholds). Drafts are not bugs: a person classifies each one (application bug, test problem, environment, data) before posting to Jira by hand. An expected failure of a deferred defect writes no draft.
+
+## Security hygiene
+
+- Secrets live only in `.env` (git-ignored; `.env.example` holds no secrets). Only `src/config/env.ts` and `k6/lib/config.js` read them.
+- Never print `.env` values or keys in logs, reports, commits or chats. `provision-test-keys.ts` writes keys without echoing them.
+- API evidence hides the `X-Api-Key` header and `Set-Cookie` values.
+- `.auth/` (saved sessions), `artifacts/test-results/`, `artifacts/playwright-report/` and bug-report media are git-ignored: traces, blob reports and videos can contain session cookies, anti-forgery tokens or the login user. Delete local traces and blob zips that hold credentials after use; do not attach traces to Jira.
+- Before a commit, search tracked and untracked files for `.env` values, raw key patterns and session cookies.
+- CI takes secrets from GitHub Actions `secrets` and non-secret test data from `vars`.
 
 ## Rules worth knowing
 
-1. **Never renumber or reuse a case ID.** New cases take the next free serial and need an entry in `test-case-meta.json`.
-2. **Playwright runs serially** (`workers: 1`): UI and E2E tests add and remove the same City Hive panel, and the API cases share one key.
-3. **UI and E2E cases need their own retailer.** They add, enable and remove City Hive, which would revoke keys that API cases use.
-4. **The API limit is 60 requests per minute per key.** The API cases make about 50 calls with `API_KEY_A`: do not run them twice within a minute. The rate-limit case has its own key (`API_KEY_RATE_LIMIT`).
-5. **Secrets only in `.env`** (git-ignored). Reports, traces, `.auth/` and `artifacts/test-results/` are git-ignored because they can contain tokens.
-6. **Never weaken an assertion to make a test pass.** A failing correct test is a finding.
-7. **Deferred known defects** (a disposition from the development team, recorded in the bug report) keep their assertion: the spec calls `test.fail(<defect still reproduces>, 'BUG-0xx deferred ...')` right before it, so only that defect is reported as an expected failure (no draft bug report) and every other check still fails the run. Current uses: 76 (BUG-013), 87 (BUG-015).
+1. **Never renumber or reuse a case ID.** A new case takes the next free serial and needs an entry in `test-case-meta.json` (and an update of the counts in `src/unit_test/registry.test.ts`).
+2. **One flat test per case**, `// Step N: ...` comments in case order; setup that is not a case step is marked `SETUP (not a case step)`.
+3. **UI and E2E cases need their own retailer.** They add, enable and remove City Hive, which revokes keys that API cases use.
+4. **Never weaken an assertion to make a test pass.** A failing correct test is a finding.
+5. **Deferred known defects** (a development-team disposition recorded in the bug report) keep their assertion: the spec calls `test.fail(<defect still reproduces>, 'BUG-0xx deferred ...')` right before it, so only that defect is an expected failure and every other check still fails the run. Current uses: 76 (BUG-013), 87 (BUG-015).
+6. **Tooling never edits `Test-Cases.md`.** People edit the cases; `npm run sync` only regenerates the matrix.
 
 ## Assumptions in force
 
@@ -115,10 +276,10 @@ Thresholds live in `k6/lib/config.js` and are tagged per case. The 50/100-store 
 
 ## Current status (2026-12-04)
 
-- **Static checks:** typecheck, lint (with JSDoc), formatting and 14 framework unit tests pass.
-- **Last results (86 cases: final release verification of 2026-12-04 14:33-14:48 UTC, keys re-provisioned before and after):** **85 passed, 0 failed, 1 skipped, 0 blocked.** Passed includes two expected failures of deferred defects, kept with their assertions unchanged and marked with `test.fail()` only while the defect reproduces: 76 (BUG-013, CSRF, **Ignored / Deferred (Application-Wide Issue)**) and 87 (BUG-015, TLS 1.0/1.1 accepted on QA, **Ignored / Deferred to Server Config**; verify TLS 1.2+ only on the Production server at deployment). 60 and 61 pass the accepted QA load baseline (BUG-007, **Ignored / Accepted Baseline (No Client Threshold Defined)**). 84 passes (BUG-014 Verified / Closed). 55 passes after the leftover buy down was removed. Skipped: 65, precondition not met (a first-time setup check that needs a location with no partner; expected, not a defect).
-- **Bugs verified and closed on 2026-12-04:** BUG-005, BUG-006, BUG-008, BUG-009, BUG-010, BUG-011, BUG-012 and BUG-014. Ignored: BUG-007 (accepted baseline), BUG-013 and BUG-015 (deferred). The specs for 08, 52 and 85 now require uppercase AM/PM (BUG-011), 72 checks "only JSON types" as its case step says, and 69 step 5 expects the (intended) refusal of `<` and `>` in a partner name.
-- **New on 2026-12-04:** cases 75-85 from requirement-driven exploratory testing and the exploratory UI findings BUG-010 to BUG-012; after the independent validator review, cases 86-90 (two partners at one location, TLS 1.2+ only, portal-to-API field parity, cost by the COGS setting, per-key rate limit and recovery), tighter assertions in 09, 14, 19-22, 24, 27, 30, 39, 40, 42, 70, 76, 80, 84 and k6 59 and 62, `p(99)` in the k6 summaries, and a setup error (instead of a skip) when PRE-1/PRE-2 data is missing from `.env`. API evidence now hides `Set-Cookie` values. Non-bug observations: [artifacts/observations.md](artifacts/observations.md).
-- Case by case: [artifacts/traceability-matrix.md](artifacts/traceability-matrix.md#master-test-case-execution-matrix); runs: [artifacts/execution-log.md](artifacts/execution-log.md); bugs: [artifacts/bug-reports/INDEX.md](artifacts/bug-reports/INDEX.md).
-- UI locators were observed on QA; the documentation page object is `src/pages/SwaggerDocsPage.ts`; the Tech User Config server actions are sent through `src/api/PartnerAdminActions.ts` (cases 76, 77).
-- **k6 note:** the summary helper imports a text formatter from `https://jslib.k6.io`; the run needs internet access to that host.
+- **Static checks:** typecheck, lint (with JSDoc), Prettier and 14 framework unit tests pass.
+- **Last full run (2026-12-04 15:53-16:13 UTC, keys re-provisioned before, between and after):** **84 passed, 1 failed, 1 skipped, 0 blocked.**
+  - Passed includes two expected failures of deferred defects, kept with their assertions unchanged and marked with `test.fail()` only while the defect reproduces: 76 (BUG-013, CSRF, Ignored / Deferred (Application-Wide Issue)) and 87 (BUG-015, TLS 1.0/1.1 accepted on QA, Ignored / Deferred to Server Config; verify TLS 1.2+ only on Production).
+  - **Failed: 61-PAI-PRF-05** at 100 stores crossed the accepted QA latency baseline in two runs (p95 21.4-21.5 s, p99 21.5-21.7 s; 0% failed requests). All k6 latencies were 2-3 times the previous run of 14:42 UTC (when 61 passed at p95 14.17 s), so QA load is the likely cause. Reported as a regression against the baseline (draft bug report pending triage); the threshold is unchanged.
+  - Skipped: 65, precondition not met (needs a location with no partner; expected, not a defect).
+- **Bugs:** BUG-005, BUG-006, BUG-008 to BUG-012 and BUG-014 Verified / Closed; BUG-007 Ignored / Accepted Baseline; BUG-013 and BUG-015 Ignored / Deferred. See [bug-reports/INDEX.md](artifacts/bug-reports/INDEX.md).
+- Case by case: [traceability matrix](artifacts/traceability-matrix.md#master-test-case-execution-matrix); runs: [execution log](artifacts/execution-log.md); non-bug observations: [observations](artifacts/observations.md).

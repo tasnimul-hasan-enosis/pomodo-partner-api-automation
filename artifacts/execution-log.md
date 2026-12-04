@@ -377,3 +377,24 @@ The k6 result file of 61 is the 100-store run (the 10 and 50-store runs came aft
 Totals of the 86 cases: **85 passed (including the expected failures 76 and 87 of deferred defects), 0 failed, 1 skipped, 0 blocked**. Skipped: 65 (precondition not met; four foreign Test Partners stay on retailer A by agreement). Bugs: BUG-005, BUG-006, BUG-008 to BUG-012 and BUG-014 Verified / Closed; BUG-007 Ignored / Accepted Baseline; BUG-013 and BUG-015 Ignored / Deferred. Review of these changes: PENDING (no independent validator in this session).
 
 Bug index: [bug-reports/INDEX.md](bug-reports/INDEX.md). Case status: [traceability-matrix.md](traceability-matrix.md#master-test-case-execution-matrix). Observations: [observations.md](observations.md).
+
+## Full integration / regression run of 2026-12-04 (15:53-16:13 UTC): existing 86-case suite, no case or feature added
+
+**Keys.** `npx tsx scripts/provision-test-keys.ts city-hive extras retailer-b locations` at 15:53-15:54 UTC (before the run), 16:01-16:02 UTC (after R4, before k6) and 16:12-16:13 UTC (after the run); values not printed.
+
+**Execution (Chromium headless, workers 1; k6 v2.4.0).**
+
+| Phase | Time (UTC)  | Scope                                                                                                                        | Result                                                                                                                                                                                                                                   |
+| ----- | ----------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1    | 15:54       | `--project=api` (35 cases)                                                                                                   | 35 passed (87 as expected failure, BUG-015)                                                                                                                                                                                              |
+| R2    | 15:54-15:58 | 01, 12-15, 66-77, 53-56, 85, 86, 88, 89                                                                                      | 25 passed (76 as expected failure, BUG-013)                                                                                                                                                                                              |
+| R4    | 15:59-16:01 | `remove-extras`, then 02-11, 64, 65, 46-52                                                                                   | 18 passed; 65 skipped (precondition not met)                                                                                                                                                                                             |
+| R3    | 16:02-16:12 | k6 one script at a time with 65 s pauses: 57, 58, 62, 60, 61, then the rate-limit cases 59 and 90 last; 61 repeated at 16:11 | 6 passed, 61 failed. 57 max 948 ms; 62 p95 880 ms; 60 (50 stores) p95 11.03 s, p99 11.27 s; 61 (100 stores) p95 21.36 s, p99 21.66 s, repeat p95 21.46 s, p99 21.54 s; 0% failed requests and 100% checks in 60 and 61; 59 and 90 passed |
+
+`npm run sync` was run after R1, R2 and R4 (one JSON report per phase) and after the k6 run.
+
+**61-PAI-PRF-05 (regression against the accepted baseline).** At 100 stores the latency crossed the accepted QA baseline (`LOAD_BASELINE_MS`: p95 < 15 s, p99 < 20 s) in both runs, while reliability held (0% failed requests, 100% checks). Every k6 latency of this run was 2-3 times the 14:42 run (57 max 313 → 948 ms, 62 p95 327 → 880 ms, 60 p95 6.55 → 11.03 s), so a busier QA host is the likely cause, but this was not confirmed (no access to Azure Monitor). Per the BUG-007 disposition a run slower than the baseline is reported, not absorbed: `npm run bugs:k6` wrote a draft k6 bug report (local, pending triage); the threshold is unchanged. The repeat of 61 started about 20 s after 90 ended (90 is a single-VU burst, not a concurrency run).
+
+**Static checks and hygiene:** see the sign-off below. CI env block aligned with `src/config/env.ts` (removed the retired `API_KEY_PARTNER_GLOBALLY_DISABLED`, added the missing users, `API_KEY_LOCATION_A` and PRE-2 IDs); README rewritten for GitHub.
+
+Totals of the 86 cases: **84 passed (including the expected failures 76 and 87 of deferred defects), 1 failed (61), 1 skipped (65), 0 blocked**. The expected baseline (85 passed, 0 failed) was **not** met because of 61. Review of these changes: PENDING (no independent validator in this session).
